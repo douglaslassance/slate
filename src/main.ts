@@ -14,6 +14,8 @@ import { formatFountain, minimalEdit } from "./fountain-format";
 import { fountainReadingProcessor } from "./fountain-reading";
 import { FountainSuggest } from "./fountain-suggest";
 import { MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE, MermaidView } from "./mermaid-view.ts";
+import { CanvasTakenError, syncCanvas } from "./mermaid-sync.ts";
+import { NotAFlowchartError } from "./mermaid-flowchart.ts";
 
 const log = (...args: unknown[]) => console.log("[Slate]", ...args);
 
@@ -314,7 +316,7 @@ export default class SlatePlugin extends Plugin {
 
 	/** Open .mmd and .mermaid files as their diagram, on a canvas that pans and zooms. */
 	private registerMermaidSupport(): void {
-		this.registerView(MERMAID_VIEW_TYPE, (leaf) => new MermaidView(leaf));
+		this.registerView(MERMAID_VIEW_TYPE, (leaf) => new MermaidView(leaf, (file) => void this.openAsCanvas(file)));
 		try {
 			this.registerExtensions(MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE);
 		} catch (err) {
@@ -341,6 +343,49 @@ export default class SlatePlugin extends Plugin {
 		viewCommand("mermaid-zoom-out", "Zoom out", (view) => view.zoomOut());
 		viewCommand("mermaid-actual-size", "Zoom to actual size", (view) => view.actualSize());
 		viewCommand("mermaid-zoom-to-fit", "Zoom to fit", (view) => view.fit());
+
+		this.addCommand({
+			id: "mermaid-open-as-canvas",
+			name: "Open Mermaid diagram as canvas",
+			checkCallback: (checking) => {
+				const file = this.app.workspace.getActiveFile();
+				if (!file || !MERMAID_EXTENSIONS.includes(file.extension)) return false;
+				if (!checking) void this.openAsCanvas(file);
+				return true;
+			},
+		});
+
+		this.registerEvent(
+			this.app.vault.on("modify", (file) => {
+				if (file instanceof TFile && MERMAID_EXTENSIONS.includes(file.extension)) this.scheduleCanvasSync(file);
+			})
+		);
+	}
+
+	private canvasSyncTimers = new Map<string, number>();
+
+	/** Waits for a burst of saves to settle, then brings the diagram's canvas in line. */
+	private scheduleCanvasSync(file: TFile): void {
+		window.clearTimeout(this.canvasSyncTimers.get(file.path));
+		const timer = window.setTimeout(() => {
+			this.canvasSyncTimers.delete(file.path);
+			syncCanvas(this.app, file, false).catch((err) => log(`Could not sync the canvas of ${file.path}.`, err));
+		}, 300);
+		this.canvasSyncTimers.set(file.path, timer);
+	}
+
+	private async openAsCanvas(file: TFile): Promise<void> {
+		try {
+			const canvas = await syncCanvas(this.app, file, true);
+			if (canvas) await this.app.workspace.getLeaf("tab").openFile(canvas);
+		} catch (err) {
+			if (err instanceof NotAFlowchartError || err instanceof CanvasTakenError) {
+				new Notice(`Slate: ${err.message}`, 8000);
+			} else {
+				new Notice(`Slate: ${file.name} could not become a canvas. Fix its syntax and try again.`, 8000);
+				log("Could not build a canvas.", err);
+			}
+		}
 	}
 
 	/**

@@ -210,6 +210,37 @@ The view only reads the file, so editing it elsewhere is always safe. Like
 `.fountain`, the extensions can belong to one plugin only, and Slate says so in
 a notice if another Mermaid plugin has them.
 
+### As a canvas
+
+_Open Mermaid diagram as canvas_, also the button in the diagram's header,
+writes a flowchart out as `diagram.canvas` beside `diagram.mmd` and opens it.
+Each node becomes a card, each subgraph a group, each link a line. From then
+on the canvas follows the file: save the `.mmd` and the canvas updates. Where
+you moved and sized cards stays yours, and cards or lines you add by hand are
+kept. The text, colours and line styles come from the file. Delete the canvas
+and open it again for a fresh layout.
+
+A node's label is Markdown when written as a Mermaid Markdown string, so a card
+can carry headings, lists and code:
+
+```text
+prompt["`### prompt.py
+Assembles the prompt from the pitch and the style.`"]
+```
+
+Mermaid itself only draws bold, italics and line breaks in a label, and a
+backtick ends it, so code in a label is a syntax error to any other Mermaid
+renderer. Slate checks the syntax with such labels cut down to what Mermaid can
+draw, a heading as a bold line and code without its backticks, and draws the
+cards from the full Markdown. A plain label turns into a card whose first line
+is the title.
+
+The canvas has no straight or dashed lines of its own. Slate writes them in the
+format of the [Advanced Canvas](https://github.com/Developer-Mike/obsidian-advanced-canvas)
+plugin, so with it installed lines run straight, dotted links are dashed and a
+node whose class has a `stroke-dasharray` gets a dashed border. Without it they
+are the canvas's usual curves and solid borders.
+
 ## Testing
 
 The shot breakdown is a prompt plus a model, so its quality is not something the

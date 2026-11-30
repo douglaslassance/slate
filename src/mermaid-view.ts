@@ -1,6 +1,6 @@
 /** Opens Mermaid files on an infinite canvas: flowcharts as Markdown cards, other diagrams through Obsidian's Mermaid. */
 
-import { Component, FileView, type TFile, loadMermaid, setIcon, setTooltip } from "obsidian";
+import { Component, FileView, type TFile, type WorkspaceLeaf, loadMermaid, setIcon, setTooltip } from "obsidian";
 import { type Size, type View, centered, fitted, stepScale, zoomAt, zoomTo } from "./viewport.ts";
 import { type Flowchart, mermaidSafe, parseFlowchart } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
@@ -23,6 +23,13 @@ export class MermaidView extends FileView {
 	private source: string | null = null;
 	private latestRender = 0;
 	private sceneComponent: Component | null = null;
+
+	constructor(
+		leaf: WorkspaceLeaf,
+		private openAsCanvas: (file: TFile) => void
+	) {
+		super(leaf);
+	}
 
 	getViewType(): string {
 		return MERMAID_VIEW_TYPE;
@@ -50,6 +57,9 @@ export class MermaidView extends FileView {
 		};
 		this.errorEl = this.contentEl.createDiv({ cls: "slate-mermaid-error" });
 		this.errorEl.hide();
+		this.addAction("layout-dashboard", "Open as canvas", () => {
+			if (this.file) this.openAsCanvas(this.file);
+		});
 
 		this.registerEvent(
 			this.app.vault.on("modify", (file) => {

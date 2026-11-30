@@ -8,7 +8,7 @@
 		"build": "node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
 		"test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.ts\"",
-		"test:offline": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/chunking.test.ts tests/entities.test.ts tests/format.test.ts tests/fountain.test.ts tests/lora.test.ts tests/suggest.test.ts tests/mermaid-flowchart.test.ts tests/viewport.test.ts",
+		"test:offline": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/chunking.test.ts tests/entities.test.ts tests/format.test.ts tests/fountain.test.ts tests/lora.test.ts tests/suggest.test.ts tests/mermaid-flowchart.test.ts tests/viewport.test.ts tests/mermaid-canvas.test.ts",
 		"test:live": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/breakdown.test.ts",
 		"test:density": "SLATE_TEST_DENSITY=1 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/density.test.ts"
 	},
