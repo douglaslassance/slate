@@ -195,7 +195,9 @@ the sentence to match the roster would be worse.
 pan, pinch or Cmd+scroll to zoom, and use the toolbar in the corner to step the
 zoom, go back to 100%, or fit the whole diagram. The command palette has the
 same four as _Zoom in_, _Zoom out_, _Zoom to actual size_ and _Zoom to fit_, for
-anyone who wants hotkeys.
+anyone who wants hotkeys. The button in the header, or _Toggle Mermaid source_,
+swaps the drawn diagram for the Mermaid it is drawn from, numbered and coloured
+in the theme's code colours.
 
 A flowchart is drawn as cards: each node's label is rendered as Markdown by
 Obsidian, so headings, lists, links and highlighted code blocks look as they do
@@ -228,7 +230,7 @@ they are installed.
 
 ### As a canvas
 
-_Open Mermaid diagram as canvas_, also the button in the diagram's header,
+_Convert Mermaid diagram to canvas_, also in the diagram's more options menu,
 writes a flowchart out as `diagram.canvas` beside `diagram.mmd` and opens it.
 Each node becomes a card, each subgraph a group, each link a line. From then
 on the canvas follows the file: save the `.mmd` and the canvas updates. Where

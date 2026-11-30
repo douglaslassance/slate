@@ -269,6 +269,61 @@
 	opacity: 0.4;
 }
 
+.slate-mermaid-source {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	padding: var(--size-4-4) 0;
+	overflow: auto;
+	counter-reset: slate-source-line;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+	line-height: var(--line-height-tight);
+	color: var(--code-normal);
+	background-color: var(--background-primary);
+	user-select: text;
+}
+
+.slate-mermaid-source-line {
+	white-space: pre;
+	padding-right: var(--size-4-4);
+}
+
+/* A counter rather than text, so the numbers are not caught by a selection. */
+.slate-mermaid-source-line::before {
+	counter-increment: slate-source-line;
+	content: counter(slate-source-line);
+	position: sticky;
+	left: 0;
+	display: inline-block;
+	min-width: 2em;
+	padding: 0 var(--size-4-3) 0 var(--size-4-4);
+	text-align: right;
+	color: var(--text-faint);
+	background-color: var(--background-primary);
+	user-select: none;
+}
+
+.slate-mermaid-token.is-comment {
+	color: var(--code-comment);
+}
+
+.slate-mermaid-token.is-string {
+	color: var(--code-string);
+}
+
+.slate-mermaid-token.is-keyword {
+	color: var(--code-keyword);
+}
+
+.slate-mermaid-token.is-arrow {
+	color: var(--code-operator);
+}
+
+.slate-mermaid-token.is-punctuation {
+	color: var(--code-punctuation);
+}
+
 .slate-mermaid-toolbar {
 	position: absolute;
 	right: var(--size-4-4);

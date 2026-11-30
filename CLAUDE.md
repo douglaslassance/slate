@@ -121,6 +121,7 @@ so there is no test framework dependency and no build step.
   unreachable or the model is not pulled.
 - `tests/lora.test.ts` is offline and always runs.
 - `tests/mermaid-flowchart.test.ts` is offline and always runs.
+- `tests/mermaid-highlight.test.ts` is offline and always runs.
 - `tests/viewport.test.ts` is offline and always runs.
 - `tests/mermaid-canvas.test.ts` is offline and always runs.
 - `tests/density.test.ts` is not a routine test. It is a 25 to 45 minute

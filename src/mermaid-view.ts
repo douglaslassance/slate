@@ -4,10 +4,14 @@ import { Component, FileView, type Menu, type TFile, type WorkspaceLeaf, loadMer
 import { type Size, type View, centered, fitted, stepScale, zoomAt, zoomTo } from "./viewport.ts";
 import { type Flowchart, mermaidSafe, parseFlowchart } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
+import { highlight } from "./mermaid-highlight.ts";
 import { type ExportFormat, exportWithNotice } from "./mermaid-export.ts";
 
 export const MERMAID_VIEW_TYPE = "slate-mermaid";
 export const MERMAID_EXTENSIONS = ["mmd", "mermaid"];
+
+// A menu section of Slate's own, so the exports sit apart from the rest.
+const EXPORT_SECTION = "slate-export";
 
 // Screen pixels of margin around a fitted diagram.
 const PADDING = 48;
@@ -21,13 +25,16 @@ export class MermaidView extends FileView {
 	private canvas!: DiagramCanvas;
 	private toolbar!: Toolbar;
 	private errorEl!: HTMLElement;
+	private sourceEl!: HTMLElement;
+	private sourceAction!: HTMLElement;
+	private showingSource = false;
 	private source: string | null = null;
 	private latestRender = 0;
 	private sceneComponent: Component | null = null;
 
 	constructor(
 		leaf: WorkspaceLeaf,
-		private openAsCanvas: (file: TFile) => void
+		private convertToCanvas: (file: TFile) => void
 	) {
 		super(leaf);
 	}
@@ -58,9 +65,9 @@ export class MermaidView extends FileView {
 		};
 		this.errorEl = this.contentEl.createDiv({ cls: "slate-mermaid-error" });
 		this.errorEl.hide();
-		this.addAction("layout-dashboard", "Open as canvas", () => {
-			if (this.file) this.openAsCanvas(this.file);
-		});
+		this.sourceEl = this.contentEl.createEl("pre", { cls: "slate-mermaid-source" });
+		this.sourceEl.hide();
+		this.sourceAction = this.addAction("code", "Show source", () => this.toggleSource());
 
 		this.registerEvent(
 			this.app.vault.on("modify", (file) => {
@@ -71,6 +78,7 @@ export class MermaidView extends FileView {
 
 	async onLoadFile(file: TFile): Promise<void> {
 		this.source = null;
+		this.sourceEl.empty();
 		this.canvas.clear();
 		await this.reload(file);
 	}
@@ -102,12 +110,33 @@ export class MermaidView extends FileView {
 		this.canvas.fit();
 	}
 
+	/** Swaps the drawn diagram for the Mermaid it is drawn from. */
+	toggleSource(): void {
+		this.showingSource = !this.showingSource;
+		setIcon(this.sourceAction, this.showingSource ? "workflow" : "code");
+		setTooltip(this.sourceAction, this.showingSource ? "Show diagram" : "Show source");
+		this.sourceEl.toggle(this.showingSource);
+		this.errorEl.toggle(!this.showingSource && this.errorEl.hasChildNodes());
+		this.toolbar.setVisible(!this.showingSource && this.canvas.hasDiagram);
+	}
+
 	onPaneMenu(menu: Menu, source: string): void {
 		super.onPaneMenu(menu, source);
+		// A separator only falls between sections, so the exports take the slot Obsidian keeps for plugins.
+		(menu as Menu & { addSections?: (sections: string[]) => void }).addSections?.([EXPORT_SECTION]);
+		menu.addItem((item) =>
+			item
+				.setSection("action")
+				.setIcon("layout-dashboard")
+				.setTitle("Convert to canvas")
+				.onClick(() => {
+					if (this.file) this.convertToCanvas(this.file);
+				})
+		);
 		for (const format of ["png", "svg", "pdf"] as const) {
 			menu.addItem((item) =>
 				item
-					.setSection("action")
+					.setSection(EXPORT_SECTION)
 					.setIcon("image-down")
 					.setTitle(`Export as ${format.toUpperCase()}`)
 					.onClick(() => void this.export(format))
@@ -123,6 +152,7 @@ export class MermaidView extends FileView {
 		const source = await this.app.vault.read(file);
 		if (file !== this.file || source === this.source) return;
 		this.source = source;
+		this.renderSource(source);
 		await this.show(source, file.path);
 	}
 
@@ -151,14 +181,23 @@ export class MermaidView extends FileView {
 				this.setSceneComponent(null);
 			}
 			this.canvas.setDimmed(false);
-			this.toolbar.setVisible(this.canvas.hasDiagram);
+			this.toolbar.setVisible(!this.showingSource && this.canvas.hasDiagram);
 			this.hideError();
 		} catch (err) {
 			if (render !== this.latestRender) return;
 			if (this.canvas.key !== key) this.canvas.clear();
 			this.canvas.setDimmed(this.canvas.hasDiagram);
-			this.toolbar.setVisible(this.canvas.hasDiagram);
+			this.toolbar.setVisible(!this.showingSource && this.canvas.hasDiagram);
 			this.showError("Syntax error", errorMessage(err), !this.canvas.hasDiagram);
+		}
+	}
+
+	/** Draws the source a line at a time, so CSS can number the lines without the numbers being copied. */
+	private renderSource(source: string): void {
+		this.sourceEl.empty();
+		for (const tokens of highlight(source)) {
+			const line = this.sourceEl.createDiv({ cls: "slate-mermaid-source-line" });
+			for (const token of tokens) line.createSpan({ cls: `slate-mermaid-token is-${token.kind}`, text: token.text });
 		}
 	}
 
@@ -177,7 +216,7 @@ export class MermaidView extends FileView {
 		const body = card.createDiv({ cls: "slate-mermaid-error-body" });
 		body.createDiv({ cls: "slate-mermaid-error-title", text: title });
 		if (message) body.createEl("pre", { cls: "slate-mermaid-error-message", text: message });
-		this.errorEl.show();
+		this.errorEl.toggle(!this.showingSource);
 	}
 
 	private hideError(): void {
