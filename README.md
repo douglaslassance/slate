@@ -213,11 +213,11 @@ a notice if another Mermaid plugin has them.
 ### Export
 
 _Export Mermaid diagram as PNG_, _as SVG_ and _as PDF_, also in the diagram's
-more options menu and a Mermaid file's context menu, save the diagram beside
-its file as `diagram.png`, `diagram.svg` or `diagram.pdf`, replacing an earlier
-export of the same name. They save what Slate's view draws, the cards with
-their Markdown, fonts and colours, the groups and the lines, at 100% on the
-theme's background, not standard Mermaid output.
+more options menu and a Mermaid file's context menu, ask where to save, named
+after the file and starting beside it, inside the vault or out. They save what
+Slate's view draws, the cards with their Markdown, fonts and colours, the
+groups and the lines, at 100% on the theme's background, not standard Mermaid
+output.
 
 The diagram is drawn again out of sight and turned into a plain SVG, text as
 text, by [dom-to-svg](https://github.com/felixfbecker/dom-to-svg). The PNG is
