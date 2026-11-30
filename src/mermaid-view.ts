@@ -1,9 +1,10 @@
 /** Opens Mermaid files on an infinite canvas: flowcharts as Markdown cards, other diagrams through Obsidian's Mermaid. */
 
-import { Component, FileView, type TFile, type WorkspaceLeaf, loadMermaid, setIcon, setTooltip } from "obsidian";
+import { Component, FileView, type Menu, type TFile, type WorkspaceLeaf, loadMermaid, setIcon, setTooltip } from "obsidian";
 import { type Size, type View, centered, fitted, stepScale, zoomAt, zoomTo } from "./viewport.ts";
 import { type Flowchart, mermaidSafe, parseFlowchart } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
+import { type ExportFormat, exportWithNotice } from "./mermaid-export.ts";
 
 export const MERMAID_VIEW_TYPE = "slate-mermaid";
 export const MERMAID_EXTENSIONS = ["mmd", "mermaid"];
@@ -99,6 +100,23 @@ export class MermaidView extends FileView {
 
 	fit(): void {
 		this.canvas.fit();
+	}
+
+	onPaneMenu(menu: Menu, source: string): void {
+		super.onPaneMenu(menu, source);
+		for (const format of ["png", "svg", "pdf"] as const) {
+			menu.addItem((item) =>
+				item
+					.setSection("action")
+					.setIcon("image-down")
+					.setTitle(`Export as ${format.toUpperCase()}`)
+					.onClick(() => void this.export(format))
+			);
+		}
+	}
+
+	async export(format: ExportFormat): Promise<void> {
+		if (this.file) await exportWithNotice(this.app, this.file, format);
 	}
 
 	private async reload(file: TFile): Promise<void> {

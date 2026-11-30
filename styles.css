@@ -500,3 +500,12 @@
 	color: var(--text-muted);
 	white-space: nowrap;
 }
+
+/* Where a diagram is drawn again at 100% to be exported, out of sight. */
+.slate-mermaid-export {
+	position: fixed;
+	top: 0;
+	left: -100000px;
+	background-color: var(--background-primary);
+}
+

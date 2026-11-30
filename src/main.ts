@@ -15,6 +15,7 @@ import { fountainReadingProcessor } from "./fountain-reading";
 import { FountainSuggest } from "./fountain-suggest";
 import { MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE, MermaidView } from "./mermaid-view.ts";
 import { CanvasTakenError, syncCanvas } from "./mermaid-sync.ts";
+import { exportWithNotice } from "./mermaid-export.ts";
 import { NotAFlowchartError } from "./mermaid-flowchart.ts";
 
 const log = (...args: unknown[]) => console.log("[Slate]", ...args);
@@ -343,6 +344,32 @@ export default class SlatePlugin extends Plugin {
 		viewCommand("mermaid-zoom-out", "Zoom out", (view) => view.zoomOut());
 		viewCommand("mermaid-actual-size", "Zoom to actual size", (view) => view.actualSize());
 		viewCommand("mermaid-zoom-to-fit", "Zoom to fit", (view) => view.fit());
+		for (const format of ["png", "svg", "pdf"] as const) {
+			this.addCommand({
+				id: `mermaid-export-${format}`,
+				name: `Export Mermaid diagram as ${format.toUpperCase()}`,
+				checkCallback: (checking) => {
+					const file = this.app.workspace.getActiveFile();
+					if (!file || !MERMAID_EXTENSIONS.includes(file.extension)) return false;
+					if (!checking) void exportWithNotice(this.app, file, format);
+					return true;
+				},
+			});
+		}
+		this.registerEvent(
+			this.app.workspace.on("file-menu", (menu, file) => {
+				if (!(file instanceof TFile) || !MERMAID_EXTENSIONS.includes(file.extension)) return;
+				for (const format of ["png", "svg", "pdf"] as const) {
+					menu.addItem((item) =>
+						item
+							.setSection("action")
+							.setIcon("image-down")
+							.setTitle(`Export as ${format.toUpperCase()}`)
+							.onClick(() => void exportWithNotice(this.app, file, format))
+					);
+				}
+			})
+		);
 
 		this.addCommand({
 			id: "mermaid-open-as-canvas",

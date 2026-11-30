@@ -210,6 +210,22 @@ The view only reads the file, so editing it elsewhere is always safe. Like
 `.fountain`, the extensions can belong to one plugin only, and Slate says so in
 a notice if another Mermaid plugin has them.
 
+### Export
+
+_Export Mermaid diagram as PNG_, _as SVG_ and _as PDF_, also in the diagram's
+more options menu and a Mermaid file's context menu, save the diagram beside
+its file as `diagram.png`, `diagram.svg` or `diagram.pdf`, replacing an earlier
+export of the same name. They save what Slate's view draws, the cards with
+their Markdown, fonts and colours, the groups and the lines, at 100% on the
+theme's background, not standard Mermaid output.
+
+The diagram is drawn again out of sight and turned into a plain SVG, text as
+text, by [dom-to-svg](https://github.com/felixfbecker/dom-to-svg). The PNG is
+that SVG at twice its size, and the PDF is that SVG printed by Obsidian's own
+Chromium on a page of its size, with the fonts embedded. The SVG names its
+fonts rather than embedding them, so it shows in the vault's fonts only where
+they are installed.
+
 ### As a canvas
 
 _Open Mermaid diagram as canvas_, also the button in the diagram's header,
