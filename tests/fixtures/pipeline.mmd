@@ -1,0 +1,76 @@
+flowchart TD
+    subgraph story["Treatment (text)"]
+        readme["pitch README.md<br/>title, style name, primary color"]
+        stylemd["treatment/style.md<br/>style text, models"]
+        assets["assets.md<br/>plain description of each asset"]
+        shotsmd["shots.md<br/>plain description of each shot"]
+    end
+
+    subgraph sheets["Design sheets (2D)"]
+        prompt["prompt.py<br/>assembles the prompt"]
+        gen["gpt-image-2.6 text-to-image<br/>on a flat key color"]
+        save["save.py<br/>generated/name.png + request json"]
+        keycut["keycut.py<br/>cutout with its cast shadow"]
+        center["center.py (character)<br/>stack.py (faction board)"]
+        sheet["img/ design sheet + json"]
+    end
+
+    subgraph booklet["Booklet"]
+        shotgen["gpt-image-2.6 edit<br/>sheets as the only references"]
+        typ["pitch.typ (Typst)"]
+    end
+
+    subgraph model["Rigged model (3D)"]
+        redraw["gpt-image-2.6 edit<br/>front view albedo, 1024x1536, transparent"]
+        meshy["meshy v7.1 image-to-3d<br/>rigging on, PBR on, height"]
+        masks["sam-3 masks<br/>metal, gloss, glass, garments"]
+        skin["skin pass (in progress)<br/>SkinTokens + geodesic cleanup"]
+        rigpass["rig_pass.py<br/>hands off the hips, garments hang"]
+        texpass["texture_pass.py<br/>colors toward the art, finishes baked"]
+        modelcheck["check_model.py (Blender)<br/>rest, walk and test pose renders"]
+        rigged["assets/name/name_rigged.glb + json"]
+    end
+
+    subgraph anim["Animation"]
+        ulrich["ulrich_animation.blend<br/>hand-made rig and clips"]
+        ulrichglb["ulrich_animation.glb"]
+        fix["rigorous fix<br/>spec names, helpers dropped, armature"]
+        rcheck["rigorous check"]
+        retarget["rigorous retarget --pose<br/>bind pose or generated T-pose"]
+        animated["animated character GLB"]
+    end
+
+    game["Punch (Bevy)<br/>content/characters.rs"]
+
+    readme --> prompt
+    stylemd --> prompt
+    assets --> prompt
+    prompt --> gen --> save --> keycut --> center --> sheet
+    shotsmd --> shotgen
+    sheet --> shotgen --> typ
+    sheet --> typ
+
+    sheet --> redraw
+    assets --> redraw
+    redraw --> meshy
+    redraw --> masks
+    sheet --> masks
+    meshy -.-> skin -.-> rigpass
+    meshy --> rigpass
+    masks --> rigpass
+    rigpass --> texpass
+    masks --> texpass
+    sheet --> texpass
+    texpass --> modelcheck --> rigged
+
+    ulrich --> ulrichglb
+    rigged --> fix --> rcheck
+    fix --> retarget
+    ulrichglb --> retarget
+    retarget --> animated
+    ulrichglb --> game
+    animated -.-> game
+
+    classDef planned stroke-dasharray: 5 5
+    class skin,animated planned
+
