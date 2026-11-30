@@ -282,6 +282,7 @@ class DiagramCanvas extends Component {
 	private scene: HTMLElement | null = null;
 	private size: Size | null = null;
 	private view: View = { x: 0, y: 0, scale: 1 };
+	private needsFit = false;
 	private pointer: { id: number; x: number; y: number } | null = null;
 	private box: Size = { width: 0, height: 0 };
 	private observer: ResizeObserver;
@@ -303,7 +304,9 @@ class DiagramCanvas extends Component {
 			}
 			const shown = !this.box.width && next.width > 0;
 			this.box = next;
-			if (shown) this.onShown?.();
+			if (!shown) return;
+			if (this.needsFit) this.frameFresh();
+			this.onShown?.();
 		});
 	}
 
@@ -368,12 +371,25 @@ class DiagramCanvas extends Component {
 		this.size = size;
 		if (key !== this.key) {
 			this.key = key;
-			this.view = fitted(size, this.measure(), PADDING, 1);
+			this.frameFresh();
+			return;
 		}
+		// A reload keeps the view, unless the pane was too small to frame it in the first place.
+		this.needsFit = !this.isShown;
+		this.apply();
+	}
+
+	/** Frames the diagram as a diagram is first shown, never larger than 100%. */
+	private frameFresh(): void {
+		if (!this.size) return;
+		const box = this.measure();
+		this.needsFit = !box.width || !box.height;
+		this.view = fitted(this.size, box, PADDING, 1);
 		this.apply();
 	}
 
 	clear(): void {
+		this.needsFit = false;
 		this.host.empty();
 		this.svg = null;
 		this.scene = null;
@@ -406,6 +422,7 @@ class DiagramCanvas extends Component {
 
 	fit(): void {
 		if (!this.size) return;
+		this.needsFit = false;
 		this.view = fitted(this.size, this.measure(), PADDING);
 		this.apply();
 	}
