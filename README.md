@@ -189,6 +189,27 @@ character note that does not exist yet. The casing written in the prose is kept,
 since Obsidian resolves `[[MARA]]` and `[[Mara]]` to the same note and rewriting
 the sentence to match the roster would be worse.
 
+## Mermaid
+
+`.mmd` and `.mermaid` files open as their diagram on a canvas. Drag or scroll to
+pan, pinch or Cmd+scroll to zoom, and use the toolbar in the corner to step the
+zoom, go back to 100%, or fit the whole diagram. The command palette has the
+same four as _Zoom in_, _Zoom out_, _Zoom to actual size_ and _Zoom to fit_, for
+anyone who wants hotkeys.
+
+A flowchart is drawn as cards: each node's label is rendered as Markdown by
+Obsidian, so headings, lists, links and highlighted code blocks look as they do
+in a note, and each card is measured before the layout is built around it.
+Subgraphs become titled groups and links run as right-angled lines with rounded
+corners, routed by [ELK](https://eclipse.dev/elk/). Every other kind of diagram
+is drawn by Obsidian's own Mermaid, redrawn at each zoom so it stays sharp. When
+the file changes, the diagram reloads and keeps its framing. A syntax error
+shows Mermaid's message over the last diagram that worked.
+
+The view only reads the file, so editing it elsewhere is always safe. Like
+`.fountain`, the extensions can belong to one plugin only, and Slate says so in
+a notice if another Mermaid plugin has them.
+
 ## Testing
 
 The shot breakdown is a prompt plus a model, so its quality is not something the

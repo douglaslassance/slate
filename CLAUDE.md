@@ -121,6 +121,7 @@ so there is no test framework dependency and no build step.
   unreachable or the model is not pulled.
 - `tests/lora.test.ts` is offline and always runs.
 - `tests/mermaid-flowchart.test.ts` is offline and always runs.
+- `tests/viewport.test.ts` is offline and always runs.
 - `tests/density.test.ts` is not a routine test. It is a 25 to 45 minute
   experiment behind `SLATE_TEST_DENSITY=1`, run when changing model or
   revisiting chunking, not as part of a normal pass. Its current answer is

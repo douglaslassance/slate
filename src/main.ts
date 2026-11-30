@@ -13,6 +13,7 @@ import { fountainEditorExtension, FOUNTAIN_EXTENSION } from "./fountain-editor";
 import { formatFountain, minimalEdit } from "./fountain-format";
 import { fountainReadingProcessor } from "./fountain-reading";
 import { FountainSuggest } from "./fountain-suggest";
+import { MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE, MermaidView } from "./mermaid-view.ts";
 
 const log = (...args: unknown[]) => console.log("[Slate]", ...args);
 
@@ -30,6 +31,7 @@ export default class SlatePlugin extends Plugin {
 		await this.loadSettings();
 		this.addSettingTab(new SlateSettingTab(this.app, this));
 		this.registerFountainSupport();
+		this.registerMermaidSupport();
 
 		this.addCommand({
 			id: "generate-shot-breakdown",
@@ -283,7 +285,7 @@ export default class SlatePlugin extends Plugin {
 
 		// Losing the extension is silent: the other plugin opens and Slate looks broken.
 		if (!ownsExtension) {
-			const owner = this.fountainExtensionOwner();
+			const owner = this.extensionOwner(FOUNTAIN_EXTENSION);
 			new Notice(
 				`Slate: ${owner} already handles .${FOUNTAIN_EXTENSION} files, so Slate's screenplay formatting and character links are off. ` +
 					`Turn it off in Settings > Community plugins, then fully quit and reopen Obsidian. Disabling alone does not release the file type.`,
@@ -310,17 +312,48 @@ export default class SlatePlugin extends Plugin {
 		});
 	}
 
+	/** Open .mmd and .mermaid files as their diagram, on a canvas that pans and zooms. */
+	private registerMermaidSupport(): void {
+		this.registerView(MERMAID_VIEW_TYPE, (leaf) => new MermaidView(leaf));
+		try {
+			this.registerExtensions(MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE);
+		} catch (err) {
+			log("Could not claim Mermaid files, another plugin owns them.", err);
+			new Notice(
+				`Slate: ${this.extensionOwner(MERMAID_EXTENSIONS[0])} already handles .mmd and .mermaid files, so Slate's Mermaid canvas is off. ` +
+					`Turn it off in Settings > Community plugins, then fully quit and reopen Obsidian. Disabling alone does not release the file type.`,
+				20000
+			);
+		}
+
+		const viewCommand = (id: string, name: string, run: (view: MermaidView) => void) =>
+			this.addCommand({
+				id,
+				name,
+				checkCallback: (checking) => {
+					const view = this.app.workspace.getActiveViewOfType(MermaidView);
+					if (!view) return false;
+					if (!checking) run(view);
+					return true;
+				},
+			});
+		viewCommand("mermaid-zoom-in", "Zoom in", (view) => view.zoomIn());
+		viewCommand("mermaid-zoom-out", "Zoom out", (view) => view.zoomOut());
+		viewCommand("mermaid-actual-size", "Zoom to actual size", (view) => view.actualSize());
+		viewCommand("mermaid-zoom-to-fit", "Zoom to fit", (view) => view.fit());
+	}
+
 	/**
-	 * Name the plugin that owns the .fountain extension.
+	 * Name the plugin that owns a file extension.
 	 *
 	 * Obsidian maps the extension to a view type, and every plugin declares the
 	 * view types it registers, so the owner can be identified by working back
 	 * from the registry. Falls back to a generic phrase if the internals move.
 	 */
-	private fountainExtensionOwner(): string {
+	private extensionOwner(extension: string): string {
 		try {
 			const app = this.app as any;
-			const viewType = app.viewRegistry?.typeByExtension?.[FOUNTAIN_EXTENSION];
+			const viewType = app.viewRegistry?.typeByExtension?.[extension];
 			if (!viewType) return "another plugin";
 
 			for (const plugin of Object.values(app.plugins?.plugins ?? {}) as any[]) {

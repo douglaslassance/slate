@@ -229,3 +229,274 @@
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
 }
+
+/*
+ * Mermaid canvas.
+ *
+ * The diagram floats over a dot grid that pans and scales with it. Colours
+ * come from Obsidian variables, as the diagram's own do.
+ */
+
+.workspace-leaf-content[data-type="slate-mermaid"] .view-content.slate-mermaid-view {
+	position: relative;
+	padding: 0;
+	overflow: hidden;
+}
+
+.slate-mermaid-canvas {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	background-image: radial-gradient(circle, var(--background-modifier-border) 1px, transparent 1px);
+}
+
+.slate-mermaid-canvas.is-dragging {
+	cursor: grabbing;
+}
+
+.slate-mermaid-diagram {
+	position: absolute;
+	top: 0;
+	left: 0;
+	transform-origin: 0 0;
+	transition: opacity 150ms ease;
+}
+
+.slate-mermaid-diagram.is-stale {
+	opacity: 0.4;
+}
+
+.slate-mermaid-toolbar {
+	position: absolute;
+	right: var(--size-4-4);
+	bottom: var(--size-4-4);
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	padding: var(--size-2-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	background-color: var(--background-secondary);
+	box-shadow: var(--shadow-s);
+}
+
+.slate-mermaid-toolbar button {
+	box-shadow: none;
+	background: none;
+}
+
+.slate-mermaid-scale {
+	min-width: 3.5em;
+	padding: 0 var(--size-2-2);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted);
+}
+
+.slate-mermaid-scale:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+
+.slate-mermaid-toolbar-separator {
+	width: 1px;
+	height: 1em;
+	margin: 0 var(--size-2-1);
+	background-color: var(--background-modifier-border);
+}
+
+.slate-mermaid-error {
+	position: absolute;
+	top: var(--size-4-4);
+	left: var(--size-4-4);
+	right: var(--size-4-4);
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.slate-mermaid-error.is-centered {
+	top: 0;
+	bottom: 0;
+	align-items: center;
+}
+
+.slate-mermaid-error-card {
+	display: flex;
+	gap: var(--size-4-3);
+	max-width: 42rem;
+	min-width: 0;
+	padding: var(--size-4-3) var(--size-4-4);
+	border: 1px solid rgba(var(--color-red-rgb), 0.3);
+	border-radius: var(--radius-m);
+	background-color: var(--background-secondary);
+	box-shadow: var(--shadow-s);
+	pointer-events: auto;
+}
+
+.slate-mermaid-error-icon {
+	color: var(--text-error);
+}
+
+.slate-mermaid-error-body {
+	min-width: 0;
+}
+
+.slate-mermaid-error-title {
+	font-weight: var(--font-semibold);
+}
+
+.slate-mermaid-error-message {
+	max-height: 15rem;
+	margin: var(--size-4-2) 0 0;
+	overflow: auto;
+	font-family: var(--font-monospace);
+	font-size: var(--font-smaller);
+	color: var(--text-muted);
+	white-space: pre;
+	user-select: text;
+}
+
+/*
+ * Flowchart cards.
+ *
+ * A card sizes itself to its Markdown, up to a reading width, and the layout
+ * is built from those sizes, so nothing here may change a card's size once it
+ * is placed.
+ */
+
+.slate-mermaid-scene {
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+.slate-mermaid-scene.is-measuring {
+	visibility: hidden;
+}
+
+.slate-mermaid-card {
+	position: absolute;
+	box-sizing: border-box;
+	width: max-content;
+	min-width: 140px;
+	max-width: 360px;
+	padding: var(--size-4-3) var(--size-4-4);
+	border: 1.5px solid var(--background-modifier-border-hover);
+	border-radius: var(--radius-l);
+	background-color: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	/* The vault's note font, as the canvas uses for its cards. */
+	font-family: var(--font-text);
+	font-size: var(--font-text-size);
+	/* A long path in a title wraps rather than running out of the card. */
+	overflow-wrap: anywhere;
+	overflow: hidden;
+	user-select: text;
+}
+
+.slate-mermaid-card > :first-child,
+.slate-mermaid-card > :first-child > :first-child {
+	margin-top: 0;
+}
+
+.slate-mermaid-card > :last-child,
+.slate-mermaid-card > :last-child > :last-child {
+	margin-bottom: 0;
+}
+
+.slate-mermaid-card :is(h1, h2, h3, h4, h5, h6) {
+	margin-top: var(--size-4-2);
+	margin-bottom: var(--size-2-2);
+}
+
+.slate-mermaid-card p {
+	margin-block: var(--size-2-2);
+}
+
+.slate-mermaid-card:has(pre) {
+	max-width: 480px;
+}
+
+.slate-mermaid-card pre {
+	margin-block: var(--size-4-2);
+	cursor: text;
+}
+
+/* Code wraps inside a card, which has no room to scroll sideways. */
+.slate-mermaid-card pre code {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.slate-mermaid-card.is-dashed {
+	border-style: dashed;
+}
+
+.slate-mermaid-card.has-color {
+	border-color: var(--slate-card-color);
+	background-color: color-mix(in srgb, var(--slate-card-color) 12%, var(--background-primary));
+}
+
+.slate-mermaid-group {
+	position: absolute;
+	box-sizing: border-box;
+	border: 1.5px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background-color: color-mix(in srgb, var(--background-secondary) 70%, transparent);
+}
+
+/* A tab above the group's box, as Obsidian's canvas labels its groups. */
+.slate-mermaid-group-title {
+	position: absolute;
+	bottom: calc(100% + var(--size-2-3));
+	left: 0;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-m);
+	background-color: var(--background-modifier-hover);
+	font-size: var(--font-ui-large);
+	line-height: var(--line-height-tight);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.slate-mermaid-edges {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.slate-mermaid-edge {
+	fill: none;
+	stroke: var(--text-faint);
+	stroke-width: 1.5;
+}
+
+.slate-mermaid-edge.is-dotted {
+	stroke-dasharray: 5 4;
+}
+
+.slate-mermaid-edge.is-thick {
+	stroke-width: 3;
+}
+
+.slate-mermaid-arrow {
+	fill: var(--text-faint);
+}
+
+.slate-mermaid-edge-label {
+	position: absolute;
+	box-sizing: border-box;
+	padding: 1px var(--size-2-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
