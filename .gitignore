@@ -6,7 +6,7 @@ Thumbs.db
 
 # TypeScript
 node_modules/
-main.js
+/main.js
 *.js.map
 *.tsbuildinfo
 dist/
@@ -16,3 +16,9 @@ dist/
 
 # Obsidian plugin settings (per-vault user config)
 data.json
+
+# Test vault state and the build the dev script copies in
+test-vault/.obsidian/workspace*.json
+test-vault/.obsidian/plugins/slate/main.js
+test-vault/.obsidian/plugins/slate/manifest.json
+test-vault/.obsidian/plugins/slate/styles.css

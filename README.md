@@ -291,3 +291,15 @@ On `qwen2.5:32b` the split still buys about 29% more shots, so chunking stays.
 ```bash
 npm run test:density
 ```
+
+## Development
+
+Open `test-vault` as a vault in Obsidian, then run `npm run dev`. Each change rebuilds Slate and copies it into the test vault, where the Hot Reload plugin loads it without a restart. Real vaults install Slate from its releases instead.
+
+## Releasing
+
+```bash
+npm version 0.2.0 --no-git-tag-version
+```
+
+That sets the version in `package.json`, `manifest.json` and `versions.json`. Commit it, then push a tag of the same bare version, such as `0.2.0`. The release workflow builds Slate and attaches `main.js`, `manifest.json` and `styles.css` to a GitHub release, which vaults install and update through the BRAT plugin.
