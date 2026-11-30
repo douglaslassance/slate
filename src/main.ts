@@ -317,7 +317,7 @@ export default class SlatePlugin extends Plugin {
 
 	/** Open .mmd and .mermaid files as their diagram, on a canvas that pans and zooms. */
 	private registerMermaidSupport(): void {
-		this.registerView(MERMAID_VIEW_TYPE, (leaf) => new MermaidView(leaf, (file) => void this.openAsCanvas(file)));
+		this.registerView(MERMAID_VIEW_TYPE, (leaf) => new MermaidView(leaf, (file) => void this.convertToCanvas(file)));
 		try {
 			this.registerExtensions(MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE);
 		} catch (err) {
@@ -344,6 +344,7 @@ export default class SlatePlugin extends Plugin {
 		viewCommand("mermaid-zoom-out", "Zoom out", (view) => view.zoomOut());
 		viewCommand("mermaid-actual-size", "Zoom to actual size", (view) => view.actualSize());
 		viewCommand("mermaid-zoom-to-fit", "Zoom to fit", (view) => view.fit());
+		viewCommand("mermaid-toggle-source", "Toggle Mermaid source", (view) => view.toggleSource());
 		for (const format of ["png", "svg", "pdf"] as const) {
 			this.addCommand({
 				id: `mermaid-export-${format}`,
@@ -372,12 +373,12 @@ export default class SlatePlugin extends Plugin {
 		);
 
 		this.addCommand({
-			id: "mermaid-open-as-canvas",
-			name: "Open Mermaid diagram as canvas",
+			id: "mermaid-convert-to-canvas",
+			name: "Convert Mermaid diagram to canvas",
 			checkCallback: (checking) => {
 				const file = this.app.workspace.getActiveFile();
 				if (!file || !MERMAID_EXTENSIONS.includes(file.extension)) return false;
-				if (!checking) void this.openAsCanvas(file);
+				if (!checking) void this.convertToCanvas(file);
 				return true;
 			},
 		});
@@ -401,7 +402,7 @@ export default class SlatePlugin extends Plugin {
 		this.canvasSyncTimers.set(file.path, timer);
 	}
 
-	private async openAsCanvas(file: TFile): Promise<void> {
+	private async convertToCanvas(file: TFile): Promise<void> {
 		try {
 			const canvas = await syncCanvas(this.app, file, true);
 			if (canvas) await this.app.workspace.getLeaf("tab").openFile(canvas);

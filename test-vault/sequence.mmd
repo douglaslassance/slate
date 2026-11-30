@@ -1,0 +1,9 @@
+sequenceDiagram
+    participant Editor
+    participant Slate
+    participant Disk
+    Editor->>Slate: Save diagram.mmd
+    Slate->>Slate: Parse and draw
+    Slate-->>Editor: Reload the view
+    Editor->>Slate: Export as PNG
+    Slate->>Disk: Write where the dialog points

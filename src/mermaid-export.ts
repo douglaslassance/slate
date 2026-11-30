@@ -5,9 +5,11 @@
  * a plain SVG (text as text, no embedded HTML) by dom-to-svg, and the PNG and
  * PDF are made from that SVG, so all three show the same thing. The PDF goes
  * through Chromium's own printing in a hidden window, which embeds the fonts.
+ *
+ * The file goes wherever the save dialog points, inside the vault or out.
  */
 
-import { type App, Notice, TFile, loadMermaid } from "obsidian";
+import { type App, Notice, type TFile, loadMermaid } from "obsidian";
 import { elementToSVG, inlineResources } from "dom-to-svg";
 import { mermaidSafe } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
@@ -20,13 +22,15 @@ const PNG_SCALE = 2;
 // Content pixels of background around an exported diagram.
 const MARGIN = 32;
 
-/** Exports `file` and says how it went in a notice. */
+/** Asks where to save `file`, exports it there, and says how it went in a notice. */
 export async function exportWithNotice(app: App, file: TFile, format: ExportFormat): Promise<void> {
+	const destination = await askWhereToSave(app, file, format);
+	if (!destination) return;
 	const notice = new Notice(`Slate: Exporting ${file.basename} as ${format.toUpperCase()}…`, 0);
 	try {
-		const path = await exportDiagram(app, file, format);
+		await exportDiagram(app, file, format, destination);
 		notice.hide();
-		new Notice(`Slate: Saved ${path}.`);
+		new Notice(`Slate: Saved ${destination}.`);
 	} catch (err) {
 		notice.hide();
 		new Notice(`Slate: ${file.name} could not be exported. ${errorMessage(err)}`, 8000);
@@ -34,19 +38,40 @@ export async function exportWithNotice(app: App, file: TFile, format: ExportForm
 	}
 }
 
-/** Saves the diagram beside its file, named after it, and returns where. */
-export async function exportDiagram(app: App, file: TFile, format: ExportFormat): Promise<string> {
+/** The path the save dialog came back with, or null when it was cancelled. */
+async function askWhereToSave(app: App, file: TFile, format: ExportFormat): Promise<string | null> {
+	const electron = window.require("electron");
+	const result = await electron.remote.dialog.showSaveDialog({
+		title: `Export as ${format.toUpperCase()}`,
+		defaultPath: diskPath(app, file.path.slice(0, file.path.length - file.extension.length) + format),
+		filters: [{ name: format.toUpperCase(), extensions: [format] }],
+	});
+	return result.canceled || !result.filePath ? null : result.filePath;
+}
+
+/** Where a vault path sits on disk, for a dialog that knows nothing of the vault. */
+function diskPath(app: App, vaultPath: string): string {
+	const path = window.require("path") as typeof import("path");
+	const base = (app.vault.adapter as { basePath?: string }).basePath;
+	return base ? path.join(base, vaultPath) : vaultPath;
+}
+
+/** Saves the diagram to `destination`, an absolute path on disk. */
+export async function exportDiagram(
+	app: App,
+	file: TFile,
+	format: ExportFormat,
+	destination: string
+): Promise<void> {
 	const source = await app.vault.read(file);
 	const host = document.body.createDiv({ cls: "slate-mermaid-export" });
 	let dispose = () => {};
 	try {
 		({ dispose } = await draw(app, source, file.path, host));
 		const svg = await toSvg(host);
-		const path = file.path.slice(0, file.path.length - file.extension.length) + format;
-		if (format === "svg") await write(app, path, svg);
-		else if (format === "png") await write(app, path, await toPng(svg, host));
-		else await write(app, path, await toPdf(svg, host));
-		return path;
+		if (format === "svg") await write(destination, svg);
+		else if (format === "png") await write(destination, await toPng(svg, host));
+		else await write(destination, await toPdf(svg, host));
 	} finally {
 		dispose();
 		host.remove();
@@ -182,14 +207,7 @@ async function toPdf(svg: string, host: HTMLElement): Promise<ArrayBuffer> {
 	}
 }
 
-async function write(app: App, path: string, data: string | ArrayBuffer): Promise<void> {
-	const existing = app.vault.getAbstractFileByPath(path);
-	if (existing instanceof TFile) {
-		if (typeof data === "string") await app.vault.modify(existing, data);
-		else await app.vault.modifyBinary(existing, data);
-	} else if (typeof data === "string") {
-		await app.vault.create(path, data);
-	} else {
-		await app.vault.createBinary(path, data);
-	}
+async function write(path: string, data: string | ArrayBuffer): Promise<void> {
+	const fs = window.require("fs") as typeof import("fs");
+	await fs.promises.writeFile(path, typeof data === "string" ? data : Buffer.from(new Uint8Array(data)));
 }

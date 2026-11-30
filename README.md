@@ -195,7 +195,9 @@ the sentence to match the roster would be worse.
 pan, pinch or Cmd+scroll to zoom, and use the toolbar in the corner to step the
 zoom, go back to 100%, or fit the whole diagram. The command palette has the
 same four as _Zoom in_, _Zoom out_, _Zoom to actual size_ and _Zoom to fit_, for
-anyone who wants hotkeys.
+anyone who wants hotkeys. The button in the header, or _Toggle Mermaid source_,
+swaps the drawn diagram for the Mermaid it is drawn from, numbered and coloured
+in the theme's code colours.
 
 A flowchart is drawn as cards: each node's label is rendered as Markdown by
 Obsidian, so headings, lists, links and highlighted code blocks look as they do
@@ -213,11 +215,11 @@ a notice if another Mermaid plugin has them.
 ### Export
 
 _Export Mermaid diagram as PNG_, _as SVG_ and _as PDF_, also in the diagram's
-more options menu and a Mermaid file's context menu, save the diagram beside
-its file as `diagram.png`, `diagram.svg` or `diagram.pdf`, replacing an earlier
-export of the same name. They save what Slate's view draws, the cards with
-their Markdown, fonts and colours, the groups and the lines, at 100% on the
-theme's background, not standard Mermaid output.
+more options menu and a Mermaid file's context menu, ask where to save, named
+after the file and starting beside it, inside the vault or out. They save what
+Slate's view draws, the cards with their Markdown, fonts and colours, the
+groups and the lines, at 100% on the theme's background, not standard Mermaid
+output.
 
 The diagram is drawn again out of sight and turned into a plain SVG, text as
 text, by [dom-to-svg](https://github.com/felixfbecker/dom-to-svg). The PNG is
@@ -228,7 +230,7 @@ they are installed.
 
 ### As a canvas
 
-_Open Mermaid diagram as canvas_, also the button in the diagram's header,
+_Convert Mermaid diagram to canvas_, also in the diagram's more options menu,
 writes a flowchart out as `diagram.canvas` beside `diagram.mmd` and opens it.
 Each node becomes a card, each subgraph a group, each link a line. From then
 on the canvas follows the file: save the `.mmd` and the canvas updates. Where
