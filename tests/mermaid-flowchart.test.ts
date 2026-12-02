@@ -87,6 +87,11 @@ test("a Markdown label is kept as Markdown, across lines and with code", () => {
 	assert.equal(cardText(node), "### Prompt\nAssembles the prompt from:\n```\nprompt.py --pitch isekai\n```");
 });
 
+test("a Markdown label keeps its blank lines, so a rule under a line stays a rule", () => {
+	const source = ["flowchart TD", '  a["`### Save', "  `save.py`", "", "  ---", '  Keeps the call`"]'].join("\n");
+	assert.equal(cardText(parseFlowchart(source).nodes.get("a")!), "### Save\n`save.py`\n\n---\nKeeps the call");
+});
+
 test("a plain label's first line becomes the card's title", () => {
 	const node = parseFlowchart('flowchart TD\n  a["check_model.py<br/>- renders *three* views"]').nodes.get("a")!;
 	assert.equal(cardText(node), "**check\\_model.py**\n\\- renders \\*three\\* views");

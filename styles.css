@@ -447,7 +447,7 @@
 	/* The vault's note font, as the canvas uses for its cards. */
 	font-family: var(--font-text);
 	font-size: var(--font-text-size);
-	/* A long path in a title wraps rather than running out of the card. */
+	/* A long path in the text wraps rather than running out of the card. */
 	overflow-wrap: anywhere;
 	overflow: hidden;
 	user-select: text;
@@ -463,9 +463,21 @@
 	margin-bottom: 0;
 }
 
+/* A heading stays on one line, and its card widens to hold it. */
 .slate-mermaid-card :is(h1, h2, h3, h4, h5, h6) {
 	margin-top: var(--size-4-2);
 	margin-bottom: var(--size-2-2);
+	white-space: nowrap;
+}
+
+/* Inline code, like a path under a heading, stays on one line too. */
+.slate-mermaid-card :not(pre) > code {
+	white-space: nowrap;
+}
+
+/* A rule parts a card's title from its body, closer than between a note's sections. */
+.slate-mermaid-card hr {
+	margin-block: var(--size-4-2);
 }
 
 .slate-mermaid-card p {
