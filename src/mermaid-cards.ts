@@ -48,6 +48,7 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 		// A card keeps the width it was measured at, so its text wraps the same once placed.
 		const sizes = new Map<string, Size>();
 		for (const card of cards.values()) {
+			fitOneLiners(card);
 			card.style.width = `${Math.ceil(card.getBoundingClientRect().width) + 1}px`;
 		}
 		for (const [id, card] of cards) {
@@ -107,6 +108,20 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 		component.unload();
 		throw err;
 	}
+}
+
+/** Widens a card past its reading width when a heading or inline code, which never wrap, needs the room. */
+function fitOneLiners(card: HTMLElement): void {
+	const lines = Array.from(card.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6, :not(pre) > code"));
+	if (!lines.length) return;
+	const style = getComputedStyle(card);
+	const inset = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce(
+		(sum, side) => sum + parseFloat(style[side as "paddingLeft"]),
+		0,
+	);
+	// Inline code has no scroll width of its own, so its box is measured instead.
+	const widest = Math.max(...lines.map((line) => Math.max(line.scrollWidth, line.getBoundingClientRect().width)));
+	card.style.minWidth = `${Math.ceil(widest + inset)}px`;
 }
 
 /**
