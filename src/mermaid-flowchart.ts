@@ -118,12 +118,12 @@ function statements(source: string): string[] {
 	const out: string[] = [];
 	for (const raw of text.split("\n")) {
 		const line = raw.replace(/%%.*$/, "").trim();
-		if (!line) continue;
-		// A Markdown label can hold a newline, so a statement with an open "` waits for its close.
+		// A Markdown label can hold a newline, blank lines too, so a statement with an open "` waits for its close.
 		if (out.length && (out[out.length - 1].match(/"`/g)?.length ?? 0) > (out[out.length - 1].match(/`"/g)?.length ?? 0)) {
 			out[out.length - 1] += "\n" + raw.trim();
 			continue;
 		}
+		if (!line) continue;
 		out.push(...splitOutsideQuotes(line));
 	}
 	return out;
