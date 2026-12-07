@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: SlateSettings = {
 	ignoredFileTypes: "",
 
 	syncMermaidCanvas: true,
-	mermaidPngScale: 2,
+	mermaidPngScale: 1,
 
 	formatFountainOnSave: false,
 };

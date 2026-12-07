@@ -181,7 +181,7 @@ output.
 
 The diagram is drawn again out of sight and turned into a plain SVG, text as
 text, by [dom-to-svg](https://github.com/felixfbecker/dom-to-svg). The PNG is
-that SVG at the scale set in the settings, twice its size by default, and the
+that SVG at the scale set in the settings, its own size by default, and the
 PDF is that SVG printed by Obsidian's own
 Chromium on a page of its size, with the fonts embedded. The SVG names its
 fonts rather than embedding them, so it shows in the vault's fonts only where
