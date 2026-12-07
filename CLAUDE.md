@@ -8,10 +8,10 @@
   `manifest.json` and `styles.css` into its own `.obsidian/plugins/slate`, so
   whoever clones that vault gets a working plugin with no Node, npm or build
   step. There are no tags, no GitHub releases and no publish workflow.
-- `SLATE_PLUGIN_DIR` points a build at such a folder. Develop against a real
-  vault with `SLATE_PLUGIN_DIR=<vault>/.obsidian/plugins/slate npm run dev`, and
-  Hot Reload picks up each rebuild. Hand the team a new build by running the
-  same thing with `npm run build`, then committing the result in the vault.
+- The build goes nowhere on its own. `npm run dev` and `npm run build` write
+  `main.js` at the repository root; copy it, `manifest.json` and `styles.css`
+  into the plugin folder of whatever vault you are testing in, where Hot Reload
+  loads them. Handing a vault a new build is the same copy, committed there.
 - Make changes in the work tree and stop there. Do not `git add`, `git commit`, `git push`, or open a pull request unless asked to.
 - When asked to commit, split the work tree into logical commits rather than one lump. Each commit should stand on its own.
 - Work on the current branch (usually `main`). Do not create branches or open pull requests unless asked to.

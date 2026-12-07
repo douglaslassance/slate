@@ -296,12 +296,6 @@ npm run test:density
 
 ## Development
 
-Open `test-vault` as a vault in Obsidian, then run `npm run dev`. Each change rebuilds Slate and copies it into the test vault, where the Hot Reload plugin loads it without a restart. Real vaults install Slate from its releases instead.
+Run `npm run dev` to rebuild on each change, or `npm run build` for a production build. Either writes `main.js` at the repository root; copy it, along with `manifest.json` and `styles.css`, into the `.obsidian/plugins/slate` folder of the vault you are testing in. With the Hot Reload plugin installed there, the copy loads without a restart.
 
-## Releasing
-
-```bash
-npm version 0.2.0 --no-git-tag-version
-```
-
-That sets the version in `package.json`, `manifest.json` and `versions.json`. Commit it, then push a tag of the same bare version, such as `0.2.0`. The release workflow builds Slate and attaches `main.js`, `manifest.json` and `styles.css` to a GitHub release, which vaults install and update through the BRAT plugin.
+Slate is not published, so that copy is also how it ships. A vault keeps its own build under version control, and anyone who clones that vault gets a working plugin with no Node, npm or build step.
