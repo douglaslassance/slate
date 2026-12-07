@@ -10,7 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseFountain } from "../src/fountain.ts";
-import { extractRoster, findMentions, linkNames, namesIn } from "../src/fountain-entities.ts";
+import { extractRoster, findMentions } from "../src/fountain-entities.ts";
 import { fixture } from "./helpers.ts";
 
 const roster = (src: string) => extractRoster(parseFountain(src));
@@ -58,11 +58,6 @@ test("only capitalised mentions link, because that is what caps mean", () => {
 	assert.equal(src.slice(mentions[0].start, mentions[0].end), "HOMME");
 });
 
-test("derived text still matches without regard to case", () => {
-	assert.deepEqual(namesIn("Mara stares at keni.", ["Mara", "Keni"]), ["Mara", "Keni"]);
-	assert.deepEqual(namesIn("Mara stares at keni.", ["Mara", "Keni"], true), ["Mara"]);
-});
-
 test("a partial word never matches", () => {
 	const src = "INT. PALAIS - JOUR\n\nLE ROI KAGI entre.\n\nLe roi fait des allers retours.";
 	const script = parseFountain(src);
@@ -87,32 +82,4 @@ test("mentions come back in document order", () => {
 
 test("the real fixture yields its speaking cast", () => {
 	assert.deepEqual(roster(fixture("scene.fountain")), ["MARA", "KENI"]);
-});
-
-test("names are wrapped in wikilinks on the way into the breakdown", () => {
-	assert.equal(
-		linkNames("Mara stares at Keni.", ["Mara", "Keni"]),
-		"[[Mara]] stares at [[Keni]]."
-	);
-});
-
-test("the casing written in the prose is kept inside the link", () => {
-	// Obsidian resolves both to the same note; rewriting would change the sentence.
-	assert.equal(linkNames("MARA slams the door.", ["Mara"]), "[[MARA]] slams the door.");
-});
-
-test("only whole words are linked", () => {
-	assert.equal(linkNames("Il maraude un peu.", ["Mara"]), "Il maraude un peu.");
-});
-
-test("the longer name wins where two overlap", () => {
-	assert.equal(
-		linkNames("LE ROI KAGI entre.", ["LE ROI", "LE ROI KAGI"]),
-		"[[LE ROI KAGI]] entre."
-	);
-});
-
-test("text with no known name is returned untouched", () => {
-	assert.equal(linkNames("Rain falls.", ["Mara"]), "Rain falls.");
-	assert.equal(linkNames("Rain falls.", []), "Rain falls.");
 });

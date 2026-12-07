@@ -6,10 +6,7 @@
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "node esbuild.config.mjs production",
-		"test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.ts\"",
-		"test:offline": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/chunking.test.ts tests/entities.test.ts tests/format.test.ts tests/fountain.test.ts tests/lora.test.ts tests/suggest.test.ts tests/mermaid-flowchart.test.ts tests/mermaid-highlight.test.ts tests/viewport.test.ts tests/mermaid-canvas.test.ts tests/explorer.test.ts",
-		"test:live": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/breakdown.test.ts",
-		"test:density": "SLATE_TEST_DENSITY=1 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/density.test.ts"
+		"test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/*.test.ts\""
 	},
 	"keywords": [],
 	"author": "Douglas Lassance",
@@ -22,12 +19,10 @@
 		"esbuild": "^0.21.0",
 		"obsidian": "latest",
 		"tslib": "^2.6.0",
-		"typescript": "^5.4.0",
-		"undici": "^8.10.0"
+		"typescript": "^5.4.0"
 	},
 	"dependencies": {
 		"dom-to-svg": "^0.12.2",
-		"elkjs": "^0.12.2",
-		"jimp": "^1.6.1"
+		"elkjs": "^0.12.2"
 	}
 }
