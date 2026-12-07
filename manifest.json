@@ -1,7 +1,7 @@
 {
 	"id": "slate",
 	"name": "Slate",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"minAppVersion": "1.4.0",
 	"description": "Write in Fountain and draw in Mermaid, with a file explorer that hides what you do not use.",
 	"author": "Douglas Lassance",
