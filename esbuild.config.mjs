@@ -13,14 +13,19 @@ const prod = process.argv[2] === "production";
 
 const TEST_VAULT_PLUGIN = "test-vault/.obsidian/plugins/slate";
 
-// Hot Reload in the test vault picks up each copy, so development never touches a real vault.
-const copyToTestVault = {
-	name: "copy-to-test-vault",
+// The test vault during development, and any vault SLATE_PLUGIN_DIR names.
+const pluginDirs = [...(prod ? [] : [TEST_VAULT_PLUGIN]), process.env.SLATE_PLUGIN_DIR].filter(Boolean);
+
+// Hot Reload watches these folders, so each copy reloads the plugin where it is installed.
+const copyToVaults = {
+	name: "copy-to-vaults",
 	setup(build) {
 		build.onEnd(() => {
-			mkdirSync(TEST_VAULT_PLUGIN, { recursive: true });
-			for (const file of ["main.js", "manifest.json", "styles.css"]) {
-				copyFileSync(file, `${TEST_VAULT_PLUGIN}/${file}`);
+			for (const dir of pluginDirs) {
+				mkdirSync(dir, { recursive: true });
+				for (const file of ["main.js", "manifest.json", "styles.css"]) {
+					copyFileSync(file, `${dir}/${file}`);
+				}
 			}
 		});
 	},
@@ -54,7 +59,7 @@ const context = await esbuild.context({
 	treeShaking: true,
 	outfile: "main.js",
 	minify: prod,
-	plugins: prod ? [] : [copyToTestVault],
+	plugins: pluginDirs.length ? [copyToVaults] : [],
 });
 
 if (prod) {

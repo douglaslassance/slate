@@ -4,6 +4,14 @@
 
 ### Working with the repository
 
+- The build is not tracked here. A vault that uses Slate commits `main.js`,
+  `manifest.json` and `styles.css` into its own `.obsidian/plugins/slate`, so
+  whoever clones that vault gets a working plugin with no Node, npm or build
+  step. There are no tags, no GitHub releases and no publish workflow.
+- `SLATE_PLUGIN_DIR` points a build at such a folder. Develop against a real
+  vault with `SLATE_PLUGIN_DIR=<vault>/.obsidian/plugins/slate npm run dev`, and
+  Hot Reload picks up each rebuild. Hand the team a new build by running the
+  same thing with `npm run build`, then committing the result in the vault.
 - Make changes in the work tree and stop there. Do not `git add`, `git commit`, `git push`, or open a pull request unless asked to.
 - When asked to commit, split the work tree into logical commits rather than one lump. Each commit should stand on its own.
 - Work on the current branch (usually `main`). Do not create branches or open pull requests unless asked to.
@@ -19,8 +27,15 @@
 
 ### Versioning
 
-- Git tags and version strings are bare, no `v` prefix. `1.2.3`, not `v1.2.3`.
-- A patch bump (`1.2.3` to `1.2.4`) is for changes users cannot see. Anything they would notice (a new screen, copy, layout or behavior) bumps the minor.
+Slate is not published. A vault that uses it keeps a built `main.js`,
+`manifest.json` and `styles.css` in its own `.obsidian/plugins/slate`, so work
+here reaches anyone only once a build is copied in and committed there. There
+are no tags, no GitHub releases and no publish workflow, and nothing should add
+them back without a reason to publish.
+
+`manifest.json` and `package.json` still carry a version, because Obsidian reads
+it and it is the only sign of what a vault is running. Bare, no `v` prefix. A patch bump is for changes users cannot see; anything
+they would notice (a new screen, copy, layout or behavior) bumps the minor.
 
 ### Pull requests
 

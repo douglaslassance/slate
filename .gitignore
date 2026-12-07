@@ -17,6 +17,9 @@ dist/
 # Obsidian plugin settings (per-vault user config)
 data.json
 
+# Hot Reload's marker, dropped in by whoever develops against a vault
+.hotreload
+
 # Test vault state and the build the dev script copies in
 test-vault/.obsidian/workspace*.json
 test-vault/.obsidian/app.json
