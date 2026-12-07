@@ -34,7 +34,8 @@ export class MermaidView extends FileView {
 
 	constructor(
 		leaf: WorkspaceLeaf,
-		private convertToCanvas: (file: TFile) => void
+		private convertToCanvas: (file: TFile) => void,
+		private exportScale: () => number
 	) {
 		super(leaf);
 	}
@@ -145,7 +146,7 @@ export class MermaidView extends FileView {
 	}
 
 	async export(format: ExportFormat): Promise<void> {
-		if (this.file) await exportWithNotice(this.app, this.file, format);
+		if (this.file) await exportWithNotice(this.app, this.file, format, this.exportScale());
 	}
 
 	private async reload(file: TFile): Promise<void> {

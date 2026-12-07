@@ -5,6 +5,9 @@ export interface SlateSettings {
 	hideEmptyFolders: boolean;
 	ignoredFileTypes: string;
 
+	syncMermaidCanvas: boolean;
+	mermaidPngScale: number;
+
 	formatFountainOnSave: boolean;
 
 	ollamaHost: string;
@@ -32,6 +35,9 @@ export interface SlateSettings {
 export const DEFAULT_SETTINGS: SlateSettings = {
 	hideEmptyFolders: false,
 	ignoredFileTypes: "",
+
+	syncMermaidCanvas: true,
+	mermaidPngScale: 2,
 
 	formatFountainOnSave: false,
 
@@ -118,6 +124,36 @@ export class SlateSettingTab extends PluginSettingTab {
 					})
 			);
 		ignoredSetting.settingEl.toggle(this.plugin.settings.hideEmptyFolders);
+
+		containerEl.createEl("h2", { text: "Mermaid integration" });
+
+		new Setting(containerEl)
+			.setName("Keep canvases in sync")
+			.setDesc(
+				"Redraw the canvas beside a Mermaid file whenever the file changes, keeping cards where you moved them."
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.syncMermaidCanvas)
+					.onChange(async (value) => {
+						this.plugin.settings.syncMermaidCanvas = value;
+						await this.plugin.saveSettings();
+					})
+			);
+
+		new Setting(containerEl)
+			.setName("PNG export scale")
+			.setDesc("Pixels per diagram pixel in an exported PNG. SVG and PDF carry no resolution and ignore it.")
+			.addSlider((slider) =>
+				slider
+					.setLimits(1, 6, 1)
+					.setValue(this.plugin.settings.mermaidPngScale)
+					.setDynamicTooltip()
+					.onChange(async (value) => {
+						this.plugin.settings.mermaidPngScale = value;
+						await this.plugin.saveSettings();
+					})
+			);
 
 		containerEl.createEl("h2", { text: "Fountain integration" });
 

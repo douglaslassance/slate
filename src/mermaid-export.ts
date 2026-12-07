@@ -17,18 +17,16 @@ import { errorMessage, flowchartOf, measuredSize, naturalSize } from "./mermaid-
 
 export type ExportFormat = "png" | "svg" | "pdf";
 
-// Device pixels per CSS pixel in the PNG, so it stays sharp on a high density screen.
-const PNG_SCALE = 2;
 // Content pixels of background around an exported diagram.
 const MARGIN = 32;
 
 /** Asks where to save `file`, exports it there, and says how it went in a notice. */
-export async function exportWithNotice(app: App, file: TFile, format: ExportFormat): Promise<void> {
+export async function exportWithNotice(app: App, file: TFile, format: ExportFormat, scale: number): Promise<void> {
 	const destination = await askWhereToSave(app, file, format);
 	if (!destination) return;
 	const notice = new Notice(`Slate: Exporting ${file.basename} as ${format.toUpperCase()}…`, 0);
 	try {
-		await exportDiagram(app, file, format, destination);
+		await exportDiagram(app, file, format, destination, scale);
 		notice.hide();
 		new Notice(`Slate: Saved ${destination}.`);
 	} catch (err) {
@@ -61,7 +59,8 @@ export async function exportDiagram(
 	app: App,
 	file: TFile,
 	format: ExportFormat,
-	destination: string
+	destination: string,
+	scale: number
 ): Promise<void> {
 	const source = await app.vault.read(file);
 	const host = document.body.createDiv({ cls: "slate-mermaid-export" });
@@ -70,7 +69,7 @@ export async function exportDiagram(
 		({ dispose } = await draw(app, source, file.path, host));
 		const svg = await toSvg(host);
 		if (format === "svg") await write(destination, svg);
-		else if (format === "png") await write(destination, await toPng(svg, host));
+		else if (format === "png") await write(destination, await toPng(svg, host, scale));
 		else await write(destination, await toPdf(svg, host));
 	} finally {
 		dispose();
@@ -155,7 +154,8 @@ function moveToOrigin(svg: SVGSVGElement): void {
 	svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
 }
 
-async function toPng(svg: string, host: HTMLElement): Promise<ArrayBuffer> {
+/** `scale` is device pixels per CSS pixel, so the PNG stays sharp on a dense screen. */
+async function toPng(svg: string, host: HTMLElement, scale: number): Promise<ArrayBuffer> {
 	const { width, height } = host.getBoundingClientRect();
 	const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
 	try {
@@ -163,10 +163,10 @@ async function toPng(svg: string, host: HTMLElement): Promise<ArrayBuffer> {
 		image.src = url;
 		await image.decode();
 		const canvas = document.createElement("canvas");
-		canvas.width = Math.ceil(width * PNG_SCALE);
-		canvas.height = Math.ceil(height * PNG_SCALE);
+		canvas.width = Math.ceil(width * scale);
+		canvas.height = Math.ceil(height * scale);
 		const context = canvas.getContext("2d")!;
-		context.scale(PNG_SCALE, PNG_SCALE);
+		context.scale(scale, scale);
 		context.drawImage(image, 0, 0, width, height);
 		const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 		if (!blob) throw new Error("The PNG could not be encoded.");

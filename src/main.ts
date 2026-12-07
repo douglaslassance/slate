@@ -366,7 +366,10 @@ export default class SlatePlugin extends Plugin {
 
 	/** Open .mmd and .mermaid files as their diagram, on a canvas that pans and zooms. */
 	private registerMermaidSupport(): void {
-		this.registerView(MERMAID_VIEW_TYPE, (leaf) => new MermaidView(leaf, (file) => void this.convertToCanvas(file)));
+		this.registerView(
+			MERMAID_VIEW_TYPE,
+			(leaf) => new MermaidView(leaf, (file) => void this.convertToCanvas(file), () => this.settings.mermaidPngScale)
+		);
 		try {
 			this.registerExtensions(MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE);
 		} catch (err) {
@@ -401,7 +404,7 @@ export default class SlatePlugin extends Plugin {
 				checkCallback: (checking) => {
 					const file = this.app.workspace.getActiveFile();
 					if (!file || !MERMAID_EXTENSIONS.includes(file.extension)) return false;
-					if (!checking) void exportWithNotice(this.app, file, format);
+					if (!checking) void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale);
 					return true;
 				},
 			});
@@ -415,7 +418,7 @@ export default class SlatePlugin extends Plugin {
 							.setSection("action")
 							.setIcon("image-down")
 							.setTitle(`Export as ${format.toUpperCase()}`)
-							.onClick(() => void exportWithNotice(this.app, file, format))
+							.onClick(() => void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale))
 					);
 				}
 			})
@@ -434,6 +437,7 @@ export default class SlatePlugin extends Plugin {
 
 		this.registerEvent(
 			this.app.vault.on("modify", (file) => {
+				if (!this.settings.syncMermaidCanvas) return;
 				if (file instanceof TFile && MERMAID_EXTENSIONS.includes(file.extension)) this.scheduleCanvasSync(file);
 			})
 		);
