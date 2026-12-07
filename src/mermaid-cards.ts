@@ -17,8 +17,7 @@ export interface CardScene {
 }
 
 const SVG = "http://www.w3.org/2000/svg";
-// Content pixels; a group's title sits on a tab above its box.
-const GROUP_TITLE = 40;
+// Content pixels.
 const GROUP_PADDING = 20;
 const CORNER_RADIUS = 10;
 
@@ -42,6 +41,12 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 			await MarkdownRenderer.render(app, cardText(node), card, sourcePath, component);
 			cards.set(node.id, card);
 		}
+		const titles = new Map<string, HTMLElement>();
+		for (const subgraph of chart.subgraphs.values()) {
+			const title = el.createDiv({ cls: "slate-mermaid-group-title markdown-rendered" });
+			await MarkdownRenderer.render(app, subgraph.text, title, sourcePath, component);
+			titles.set(subgraph.id, title);
+		}
 
 		await stylesApplied(el);
 
@@ -55,6 +60,11 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 			const rect = card.getBoundingClientRect();
 			sizes.set(id, { width: Math.ceil(rect.width), height: Math.ceil(rect.height) });
 		}
+		const titleSizes = new Map<string, Size>();
+		for (const [id, title] of titles) {
+			title.style.width = `${Math.ceil(title.getBoundingClientRect().width) + 1}px`;
+			titleSizes.set(id, measure(title));
+		}
 
 		const labelSizes = new Map<string, Size>();
 		for (const edge of chart.edges) {
@@ -65,16 +75,31 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 			probe.remove();
 		}
 
-		const layout = await layoutChart(chart, (id) => sizes.get(id)!, {
-			groupHeader: GROUP_PADDING,
-			groupPadding: GROUP_PADDING,
-			groupTitle: GROUP_TITLE,
-			labelSize: (text) => labelSizes.get(text)!,
-		});
+		const lay = () =>
+			layoutChart(chart, (id) => sizes.get(id)!, {
+				groupHeader: GROUP_PADDING,
+				groupPadding: GROUP_PADDING,
+				groupTitle: (id) => titleSizes.get(id)?.height,
+				labelSize: (text) => labelSizes.get(text)!,
+			});
+		let layout = await lay();
+		// A group narrower than its title wraps the title to its width, then makes room for the taller title.
+		let wrapped = false;
+		for (const [id, box] of layout.groups) {
+			const title = titles.get(id)!;
+			const room = box.width - 2 * GROUP_PADDING;
+			if (titleSizes.get(id)!.width <= room) continue;
+			title.style.width = `${room}px`;
+			const size = measure(title);
+			wrapped ||= size.height !== titleSizes.get(id)!.height;
+			titleSizes.set(id, size);
+		}
+		if (wrapped) layout = await lay();
 
 		for (const [id, box] of layout.groups) {
 			const group = createDiv({ cls: "slate-mermaid-group" });
-			group.createDiv({ cls: "slate-mermaid-group-title", text: chart.subgraphs.get(id)!.title });
+			group.style.setProperty("--slate-group-padding", `${GROUP_PADDING}px`);
+			group.appendChild(titles.get(id)!);
 			place(group, box);
 			el.prepend(group);
 		}
@@ -133,6 +158,11 @@ async function stylesApplied(scene: HTMLElement): Promise<void> {
 	for (let frame = 0; frame < 120 && getComputedStyle(scene).position !== "absolute"; frame++) {
 		await new Promise((resolve) => requestAnimationFrame(resolve));
 	}
+}
+
+function measure(el: HTMLElement): Size {
+	const rect = el.getBoundingClientRect();
+	return { width: Math.ceil(rect.width), height: Math.ceil(rect.height) };
 }
 
 function place(el: HTMLElement, box: { x: number; y: number; width: number; height: number }): void {

@@ -19,7 +19,10 @@ export interface FlowNode {
 
 export interface FlowSubgraph {
 	id: string;
+	/** One line, as a canvas labels its groups. */
 	title: string;
+	/** Markdown drawn at the top of the group, its first line the title. */
+	text: string;
 	parent: string | null;
 }
 
@@ -88,10 +91,10 @@ export function parseFlowchart(source: string): Flowchart {
 		}
 
 		let m: RegExpMatchArray | null;
-		if ((m = statement.match(/^subgraph\s+(.*)$/))) {
-			const { id, title } = subgraphHeader(m[1], () => `subgraph-${++anonymous}`);
+		if ((m = statement.match(/^subgraph\s+([\s\S]*)$/))) {
+			const { id, title, text } = subgraphHeader(m[1], () => `subgraph-${++anonymous}`);
 			const parent = stack[stack.length - 1] ?? null;
-			chart.subgraphs.set(id, { id, title, parent });
+			chart.subgraphs.set(id, { id, title, text, parent });
 			chart.nodes.delete(id);
 			stack.push(id);
 		} else if (statement === "end") {
@@ -144,13 +147,23 @@ function splitOutsideQuotes(line: string): string[] {
 	return parts;
 }
 
-function subgraphHeader(rest: string, fallback: () => string): { id: string; title: string } {
+function subgraphHeader(rest: string, fallback: () => string): { id: string; title: string; text: string } {
 	const text = rest.trim();
 	let m: RegExpMatchArray | null;
-	if ((m = text.match(/^([\p{L}\p{N}_]+)\s*\[(.*)\]$/u))) return { id: m[1], title: plainText(unquote(m[2]).text) };
-	if ((m = text.match(/^"(.*)"$/))) return { id: fallback(), title: plainText(m[1]) };
-	if (/^[\p{L}\p{N}_]+$/u.test(text)) return { id: text, title: text };
-	return { id: fallback(), title: plainText(text) };
+	if ((m = text.match(/^([\p{L}\p{N}_]+)\s*\[([\s\S]*)\]$/u))) return { id: m[1], ...groupLabel(m[2]) };
+	if (/^"[\s\S]*"$/.test(text)) return { id: fallback(), ...groupLabel(text) };
+	if (/^[\p{L}\p{N}_]+$/u.test(text)) return { id: text, ...groupLabel(text) };
+	return { id: fallback(), ...groupLabel(text) };
+}
+
+/** A group's one line title and its Markdown, a plain label drawn as a heading. */
+function groupLabel(raw: string): { title: string; text: string } {
+	const { text, markdown } = unquote(raw);
+	if (!markdown) {
+		const title = text.replace(/\n/g, " ");
+		return { title, text: `### ${escapeMarkdown(title)}` };
+	}
+	return { title: text.split("\n")[0].replace(/^#{1,6}\s+/, "").trim(), text };
 }
 
 function properties(text: string): Record<string, string> {
@@ -312,10 +325,6 @@ function unquote(raw: string): { text: string; markdown: boolean } {
 		.replace(/#gt;/g, ">")
 		.replace(/#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)));
 	return { text, markdown: false };
-}
-
-function plainText(text: string): string {
-	return unquote(text).text.replace(/\n/g, " ");
 }
 
 function dedent(text: string): string {

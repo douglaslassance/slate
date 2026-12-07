@@ -131,6 +131,24 @@ test("lines route between cards, nested groups included", async () => {
 	assert.ok(inner.x >= outer.x && inner.y >= outer.y + 40 - 1, "the inner group sits under the outer group's title");
 });
 
+test("a group's Markdown label keeps its description under its title", () => {
+	const chart = parseFlowchart(['flowchart TB', '  subgraph sheet["`### Design sheet', "  A character or a prop`\"]", "    a", "  end", "  subgraph book [Booklet]", "    b", "  end"].join("\n"));
+	assert.deepEqual(chart.subgraphs.get("sheet"), { id: "sheet", title: "Design sheet", text: "### Design sheet\nA character or a prop", parent: null });
+	assert.equal(chart.subgraphs.get("book")!.text, "### Booklet");
+	assert.equal(chart.parents.get("a"), "sheet");
+});
+
+test("a group's title sits inside its box, above its cards", async () => {
+	const chart = parseFlowchart("flowchart TD\n subgraph g [Wide]\n  a --> b\n end");
+	const layout = await layoutChart(chart, () => ({ width: 100, height: 40 }), {
+		groupHeader: 20,
+		groupPadding: 20,
+		groupTitle: () => 50,
+	});
+	const group = layout.groups.get("g")!;
+	for (const id of ["a", "b"]) assert.ok(layout.nodes.get(id)!.y >= group.y + 20 + 50 + 20 - 1, `${id} sits under the title`);
+});
+
 test("rounded paths cut each corner by the radius", () => {
 	const d = roundedPath([{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }], 10);
 	assert.equal(d, "M0,0 L0,90 Q0,100 10,100 L100,100");

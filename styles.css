@@ -516,18 +516,31 @@
 	background-color: color-mix(in srgb, var(--background-secondary) 70%, transparent);
 }
 
-/* A tab above the group's box, as Obsidian's canvas labels its groups. */
+/* A group's title and description, at the top inside its box. */
 .slate-mermaid-group-title {
 	position: absolute;
-	bottom: calc(100% + var(--size-2-3));
-	left: 0;
-	padding: var(--size-2-1) var(--size-4-2);
-	border-radius: var(--radius-m);
-	background-color: var(--background-modifier-hover);
-	font-size: var(--font-ui-large);
-	line-height: var(--line-height-tight);
+	top: var(--slate-group-padding);
+	left: var(--slate-group-padding);
+	width: max-content;
+	max-width: 640px;
+	font-family: var(--font-text);
 	color: var(--text-muted);
+}
+
+.slate-mermaid-group-title :is(h1, h2, h3, h4, h5, h6) {
+	margin: 0;
+	font-size: var(--h2-size);
+	line-height: var(--line-height-tight);
+	color: var(--text-normal);
 	white-space: nowrap;
+}
+
+.slate-mermaid-group-title > :not(:first-child) {
+	margin-top: var(--size-2-3);
+}
+
+.slate-mermaid-group-title p {
+	margin: 0;
 }
 
 .slate-mermaid-edges {

@@ -38,8 +38,8 @@ export interface LayoutOptions {
 	/** Room at the top of a group, inside its box. */
 	groupHeader: number;
 	groupPadding: number;
-	/** Room above a group's box for a title drawn outside it. */
-	groupTitle?: number;
+	/** The height of the title drawn at the top of a group, inside its box, below its header room. */
+	groupTitle?: (id: string) => number | undefined;
 	labelSize?: (text: string) => Size;
 }
 
@@ -51,15 +51,17 @@ export async function layoutChart(
 	options: LayoutOptions
 ): Promise<ChartLayout> {
 	const { groupHeader, groupPadding } = options;
-	const title = options.groupTitle ?? 0;
-	const hasGroupChild = (id: string) => [...chart.subgraphs.values()].some((s) => s.parent === id);
+	const top = (id: string) => {
+		const title = options.groupTitle?.(id);
+		return groupHeader + (title ? title + groupPadding : 0);
+	};
 	const children = (parent: string | null): ElkNode[] => [
 		...[...chart.subgraphs.values()]
 			.filter((s) => s.parent === parent)
 			.map((s) => ({
 				id: s.id,
 				layoutOptions: {
-					"elk.padding": `[top=${groupHeader + (hasGroupChild(s.id) ? title : 0)},left=${groupPadding},bottom=${groupPadding},right=${groupPadding}]`,
+					"elk.padding": `[top=${top(s.id)},left=${groupPadding},bottom=${groupPadding},right=${groupPadding}]`,
 				},
 				children: children(s.id),
 			})),
@@ -88,8 +90,7 @@ export async function layoutChart(
 			"elk.spacing.edgeEdge": "16",
 			"elk.edgeLabels.placement": "CENTER",
 			"elk.json.edgeCoords": "ROOT",
-			"elk.padding": `[top=${12 + title},left=12,bottom=12,right=12]`,
-			...(title ? { "elk.layered.spacing.nodeNodeBetweenLayers": String(64 + title) } : {}),
+			"elk.padding": "[top=12,left=12,bottom=12,right=12]",
 		},
 		children: children(null),
 		edges,
