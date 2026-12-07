@@ -1,7 +1,7 @@
 {
 	"name": "slate",
 	"version": "0.5.0",
-	"description": "Obsidian plugin to generate shot breakdowns and storyboard images from scripts.",
+	"description": "Obsidian plugin for Fountain screenwriting and Mermaid diagrams.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",

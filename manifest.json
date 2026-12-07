@@ -3,7 +3,7 @@
 	"name": "Slate",
 	"version": "0.5.0",
 	"minAppVersion": "1.4.0",
-	"description": "Generate shot breakdowns from scripts using Ollama, then create storyboard images using mflux.",
+	"description": "Write in Fountain and draw in Mermaid, with a file explorer that hides what you do not use.",
 	"author": "Douglas Lassance",
 	"authorUrl": "",
 	"fundingUrl": "https://github.com/sponsors/douglaslassance",

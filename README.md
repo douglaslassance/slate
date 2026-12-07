@@ -1,18 +1,7 @@
 # Slate
 
-Obsidian plugin to generate shot breakdowns and storyboards from screenplays.
-
-## Features
-
-- **Script to storyboard in one step**. Run _Generate storyboard from script_ on a screenplay note to go straight from script to rendered storyboard. It writes the breakdown, resolves wikilinks, builds the prompts, and renders every frame in a single command. The individual steps are still available when you want to edit the breakdown before rendering.
-- **Shot breakdown** — paste a screenplay excerpt into a note and run _Generate shot breakdown_ to get a structured markdown table with scene headings, camera type, action, description, and dialogue for every shot. Wikilinks (`[[Character]]`, `[[Location]]`) in the source are preserved throughout.
-- **Language translation** — optionally translate the generated breakdown into a target language while keeping the JSON schema keys in English.
-- **Custom instructions** — append extra directives to the shot-breakdown prompt for house style, tone, or project-specific rules.
-- **Storyboard prompts** — run _Generate storyboard prompts_ on a breakdown note to produce a richly structured markdown file you can inspect and edit. Each shot section includes art style, previous-shot context, location, camera, action, description, and a _Featured in this shot_ block summarising any referenced vault notes.
-- **Wikilink resolution** — linked vault notes (characters, locations, props) are read, summarised in a single Ollama request, and injected into the relevant shot prompts so the image model has full visual context.
-- **Storyboard image generation** — run _Generate storyboard_ to render a PNG for every shot via mflux. Images are copied into the vault as they finish and immediately visible in the auto-created storyboard note.
-- **2-column storyboard gallery** — the storyboard note lays out images in a two-column markdown table using native Obsidian wikilink embeds; no extra plugins required.
-- **Style reference image** — optionally supply a reference image path to guide the visual style of every generated frame.
+Write in Fountain, draw in Mermaid, and keep the file explorer to what you
+actually use.
 
 ## Fountain
 
@@ -45,13 +34,13 @@ first-class vault file that wikilinks and the graph can see.
 
 Slate parses Fountain itself (`src/fountain.ts`, following the frozen
 [Fountain 1.1 spec](https://fountain.io/syntax/)) rather than depending on a
-Fountain plugin, because the shot breakdown needs the parse as data and an
-Obsidian plugin cannot import another plugin's internals. One parser means a
-scene heading is the same thing in the editor and in the breakdown.
+Fountain plugin, because an Obsidian plugin cannot import another plugin's
+internals. One parser means a scene heading is the same thing in the editor,
+in reading mode, and in the formatter.
 
 The parse also yields the cast and location rosters straight from the script,
 since character cues and scene headings are structural elements rather than
-guesses. That is what entity resolution matches vault notes against.
+guesses. That is what the name links and the autocomplete match against.
 
 Times of day fall back to a built-in list, the same one Slugline offers, so a
 page with no scene headings yet still has somewhere to start. The script's own
@@ -63,7 +52,7 @@ skips the file association.
 
 ### Character and location links
 
-Names resolve to vault notes at render time. The script on disk stays clean
+Names resolve to vault notes as you read and edit. The script on disk stays clean
 Fountain with no wikilink brackets, so it opens correctly in Highland, Beat, or
 Final Draft, and the linking lives in the editor instead of in the file.
 
@@ -158,37 +147,6 @@ blank line on both sides, a line holding only a note is removed without breaking
 the dialogue block around it, and two spaces on an otherwise blank line keep a
 speech open.
 
-### Scripts are always Fountain
-
-_Generate shot breakdown_ and _Generate storyboard from script_ only run on a
-`.fountain` file. Prose or markdown goes through _Convert to Fountain_ first,
-which writes a `.fountain` file beside the note. That is the only way in, and it
-means one parser and one set of assumptions rather than a markdown path and a
-Fountain path kept in step with each other.
-
-The script declares no links. `[[...]]` is a Fountain note, so it is stripped
-before the model ever sees the text. Characters and locations are recognised in
-the model's output afterwards, by matching the roster the parse produced.
-
-Matching inside a script is case sensitive, because a screenplay already says
-what it means: a name in capitals is the character, the same word in lower case
-is the word. That is what keeps `un homme qui va couper un ruban` from linking
-to the man in the spacesuit. In derived text it is not, because shot text comes
-back from the model as ordinary prose where that convention does not hold, so
-the breakdown links only names that have a note behind them instead. The
-breakdown records the script it came from in its frontmatter, so the storyboard
-commands can rebuild that roster when run on their own from `Breakdown.md`.
-
-Chunk boundaries come from the parse rather than a pattern, so a forced sub-slug
-counts as a boundary too.
-
-The breakdown, on the other hand, is an ordinary markdown note, so the cast and
-locations are wrapped in wikilinks on the way into it. Brackets cost nothing
-there and buy the graph, backlinks, hover preview, and a click that creates a
-character note that does not exist yet. The casing written in the prose is kept,
-since Obsidian resolves `[[MARA]]` and `[[Mara]]` to the same note and rewriting
-the sentence to match the roster would be worse.
-
 ## Mermaid
 
 `.mmd` and `.mermaid` files open as their diagram on a canvas. Drag or scroll to
@@ -223,7 +181,8 @@ output.
 
 The diagram is drawn again out of sight and turned into a plain SVG, text as
 text, by [dom-to-svg](https://github.com/felixfbecker/dom-to-svg). The PNG is
-that SVG at twice its size, and the PDF is that SVG printed by Obsidian's own
+that SVG at the scale set in the settings, twice its size by default, and the
+PDF is that SVG printed by Obsidian's own
 Chromium on a page of its size, with the fonts embedded. The SVG names its
 fonts rather than embedding them, so it shows in the vault's fonts only where
 they are installed.
@@ -233,7 +192,8 @@ they are installed.
 _Convert Mermaid diagram to canvas_, also in the diagram's more options menu,
 writes a flowchart out as `diagram.canvas` beside `diagram.mmd` and opens it.
 Each node becomes a card, each subgraph a group, each link a line. From then
-on the canvas follows the file: save the `.mmd` and the canvas updates. Where
+on the canvas follows the file: save the `.mmd` and the canvas updates, unless
+you turn _Keep canvases in sync_ off. Where
 you moved and sized cards stays yours, and cards or lines you add by hand are
 kept. The text, colours and line styles come from the file. Delete the canvas
 and open it again for a fresh layout.
@@ -259,39 +219,26 @@ plugin, so with it installed lines run straight, dotted links are dashed and a
 node whose class has a `stroke-dasharray` gets a dashed border. Without it they
 are the canvas's usual curves and solid borders.
 
+## File explorer
+
+_Hide empty folders_ drops folders that hold no file Obsidian can open, at any
+depth. Obsidian already hides the files themselves unless _Detect all file
+extensions_ is on, which leaves the folder behind looking empty. A folder with
+nothing in it at all stays, so a folder is never hidden the moment you make it.
+_Ignored file types_ hides files of the types you list as well, so a folder of
+nothing but `png` goes with them.
+
+It works through the explorer's own search filter rather than CSS, so sorting,
+dragging and the rest keep working, and everything comes back when the setting
+goes off.
+
 ## Testing
 
-The shot breakdown is a prompt plus a model, so its quality is not something the
-type checker can protect. The suites under `tests/` exist to catch a regression
-when the model changes.
+The suites under `tests/` run on Node's built-in test runner with native
+TypeScript, so there is no framework to install and no build step.
 
 ```bash
-npm test             # everything, live suites self-skip when Ollama is down
-npm run test:offline # parser, chunking, and LoRA suites, no Ollama needed
-npm run test:live    # prompt quality against the shipped model
-npm run test:density # slow benchmark, see below
-```
-
-`tests/breakdown.test.ts` runs the real prompt against a fixture scene and
-asserts the things that quietly degrade with a weaker model. Shot count,
-schema completeness, camera field format, wikilink survival, and dialogue
-capture. Point it at any candidate model to compare on equal footing:
-
-```bash
-SLATE_TEST_MODEL=mistral:latest npm run test:live
-```
-
-`tests/density.test.ts` answers whether the script still needs to be split into
-chunks before it is sent to the model. It measures shots per 100 words for a
-whole-script call against the same script sent in pieces, then holds that answer
-in place. One assertion guards the chunked density against a model that starts
-summarising. Another goes red on good news, when a single call gets close enough
-to the chunked result that splitting stops paying for itself.
-
-On `qwen2.5:32b` the split still buys about 29% more shots, so chunking stays.
-
-```bash
-npm run test:density
+npm test
 ```
 
 ## Development
