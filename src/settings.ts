@@ -2,6 +2,9 @@ import { App, PluginSettingTab, Setting } from "obsidian";
 import type SlatePlugin from "./main";
 
 export interface SlateSettings {
+	hideEmptyFolders: boolean;
+	ignoredFileTypes: string;
+
 	formatFountainOnSave: boolean;
 
 	ollamaHost: string;
@@ -27,6 +30,9 @@ export interface SlateSettings {
 }
 
 export const DEFAULT_SETTINGS: SlateSettings = {
+	hideEmptyFolders: false,
+	ignoredFileTypes: "",
+
 	formatFountainOnSave: false,
 
 	ollamaHost: "http://localhost:11434",
@@ -74,6 +80,44 @@ export class SlateSettingTab extends PluginSettingTab {
 			s.controlEl.style.width = "100%";
 			return s;
 		};
+
+		containerEl.createEl("h2", { text: "File explorer" });
+
+		new Setting(containerEl)
+			.setName("Hide empty folders")
+			.setDesc(
+				"Hide folders that hold no file Obsidian can open, counting files at any depth. " +
+				"Obsidian already hides the files themselves unless \"Detect all file extensions\" is on under Files and links, which leaves the folder behind looking empty. " +
+				"A folder with no files in it at all stays, so a folder is never hidden the moment you make it."
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.settings.hideEmptyFolders)
+					.onChange(async (value) => {
+						this.plugin.settings.hideEmptyFolders = value;
+						await this.plugin.saveSettings();
+						this.plugin.syncExplorerFilter(true);
+						ignoredSetting.settingEl.toggle(value);
+					})
+			);
+
+		const ignoredSetting = new Setting(containerEl)
+			.setName("Ignored file types")
+			.setDesc(
+				"Extensions to leave out of the explorer, on top of the ones Obsidian hides itself. " +
+				"A folder holding nothing else goes away with them."
+			)
+			.addText((text) =>
+				text
+					.setPlaceholder("png, jpg")
+					.setValue(this.plugin.settings.ignoredFileTypes)
+					.onChange(async (value) => {
+						this.plugin.settings.ignoredFileTypes = value;
+						await this.plugin.saveSettings();
+						this.plugin.syncExplorerFilter(true);
+					})
+			);
+		ignoredSetting.settingEl.toggle(this.plugin.settings.hideEmptyFolders);
 
 		containerEl.createEl("h2", { text: "Fountain integration" });
 

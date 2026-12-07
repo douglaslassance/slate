@@ -17,6 +17,7 @@ import { MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE, MermaidView } from "./mermaid-vi
 import { CanvasTakenError, syncCanvas } from "./mermaid-sync.ts";
 import { exportWithNotice } from "./mermaid-export.ts";
 import { NotAFlowchartError } from "./mermaid-flowchart.ts";
+import { type Counts, explorerTrees, hideEmptyFolders, parseFileTypes, showAllFolders } from "./explorer.ts";
 
 const log = (...args: unknown[]) => console.log("[Slate]", ...args);
 
@@ -35,6 +36,7 @@ export default class SlatePlugin extends Plugin {
 		this.addSettingTab(new SlateSettingTab(this.app, this));
 		this.registerFountainSupport();
 		this.registerMermaidSupport();
+		this.registerExplorerFilter();
 
 		this.addCommand({
 			id: "generate-shot-breakdown",
@@ -258,11 +260,58 @@ export default class SlatePlugin extends Plugin {
 	}
 
 	onunload() {
+		for (const tree of explorerTrees(this.app)) showAllFolders(tree);
 		this.restoreSaveCommand?.();
 		const adapter = (window as any).CodeMirrorAdapter;
 		if (adapter?.commands && this.originalCodeMirrorSave) {
 			adapter.commands.save = this.originalCodeMirrorSave;
 		}
+	}
+
+	/**
+	 * Keep the file explorer's folder filter in step with the setting.
+	 *
+	 * The explorer builds a fresh tree every time its pane is closed and
+	 * reopened, so the filter is re-checked on each layout change rather than
+	 * installed once and trusted.
+	 */
+	private registerExplorerFilter(): void {
+		this.app.workspace.onLayoutReady(() => this.syncExplorerFilter());
+		this.registerEvent(this.app.workspace.on("layout-change", () => this.syncExplorerFilter()));
+	}
+
+	/**
+	 * Turn the folder filter on or off in every open file explorer. Pass
+	 * `rebuild` when what counts as content has changed under it.
+	 */
+	syncExplorerFilter(rebuild = false): void {
+		try {
+			const counts = this.countsAsContent();
+			for (const tree of explorerTrees(this.app)) {
+				if (rebuild) showAllFolders(tree);
+				if (this.settings.hideEmptyFolders) hideEmptyFolders(tree, counts);
+				else showAllFolders(tree);
+			}
+		} catch (err) {
+			log("Could not filter the file explorer; its internals must have moved.", err);
+		}
+	}
+
+	/**
+	 * What makes a file worth keeping its folder for: Obsidian can open it, and
+	 * its type is not on the ignore list.
+	 *
+	 * "Detect all file extensions" is read on every call, since it lives in
+	 * Obsidian's settings rather than Slate's and can turn over at any time.
+	 */
+	private countsAsContent(): Counts {
+		const app = this.app as any;
+		const ignored = parseFileTypes(this.settings.ignoredFileTypes);
+		return (extension) => {
+			if (ignored.has(extension.toLowerCase())) return false;
+			if (app.vault?.getConfig?.("showUnsupportedFiles") === true) return true;
+			return app.viewRegistry?.isExtensionRegistered?.(extension) === true;
+		};
 	}
 
 	/**
