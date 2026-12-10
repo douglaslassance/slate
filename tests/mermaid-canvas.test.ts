@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseFlowchart } from "../src/mermaid-flowchart.ts";
+import { parseDot } from "../src/dot-graph.ts";
 import { canonical, canvasId, layoutFlowchart, mergeCanvas, serialize, sides } from "../src/mermaid-canvas.ts";
 
 const pipeline = readFileSync(fileURLToPath(new URL("./fixtures/pipeline.mmd", import.meta.url)), "utf8");
@@ -66,4 +67,12 @@ test("a canvas is written as Obsidian writes it", async () => {
 	assert.deepEqual(JSON.parse(text), canvas);
 	assert.match(text, /^\{\n\t"nodes":\[\n\t\t\{"id":"mmd:a"/);
 	assert.equal(canonical(JSON.parse(text)), canonical(canvas));
+});
+
+test("a canvas line names the port it plugs into, having no sockets to show it", async () => {
+	const { canvas } = await layoutFlowchart(parseDot(`digraph { a -> b:in; b:out -> c; c -> d [label="free text"] }`));
+	assert.deepEqual(
+		canvas.edges.map((e) => e.label),
+		["in", "out", "free text"]
+	);
 });

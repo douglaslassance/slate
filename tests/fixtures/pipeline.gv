@@ -80,12 +80,12 @@ digraph pipeline {
         sheettreatment -> sheetprompt
         sheetstylemd -> sheetprompt
         sheetassets -> sheetprompt
-        sheetprompt -> sheetcall [port=out]
-        sheetcall -> sheetgen [port=call]
-        sheetgen -> sheetraw [port=image]
-        sheetgen -> sheetrecord [port=record]
-        sheetraw -> sheetcut [port=image]
-        sheetcut -> sheetout [port=out]
+        sheetprompt:out -> sheetcall
+        sheetcall -> sheetgen:call
+        sheetgen:image -> sheetraw
+        sheetgen:record -> sheetrecord
+        sheetraw -> sheetcut:image
+        sheetcut:out -> sheetout
         sheetcut -> sheetedges
     }
 
@@ -155,12 +155,12 @@ digraph pipeline {
 
         graphictreatment -> graphicprompt
         graphicgraphics -> graphicprompt
-        graphicprompt -> graphiccall [port=out]
-        graphiccall -> graphicgen [port=call]
-        graphicgen -> graphicraw [port=image]
-        graphicgen -> graphicrecord [port=record]
-        graphicraw -> graphiccut [port=image]
-        graphiccut -> graphicout [port=out]
+        graphicprompt:out -> graphiccall
+        graphiccall -> graphicgen:call
+        graphicgen:image -> graphicraw
+        graphicgen:record -> graphicrecord
+        graphicraw -> graphiccut:image
+        graphiccut:out -> graphicout
         graphiccut -> graphicedges
     }
 
@@ -227,10 +227,10 @@ digraph pipeline {
         shotstylemd -> shotprompt
         shotshots -> shotprompt
         shotassets -> shotprompt
-        shotprompt -> shotcall [port=out]
-        shotcall -> shotgen [port=call]
-        shotgen -> shotout [port=image]
-        shotgen -> shotrecord [port=record]
+        shotprompt:out -> shotcall
+        shotcall -> shotgen:call
+        shotgen:image -> shotout
+        shotgen:record -> shotrecord
     }
 
     subgraph cluster_stickerproduct {
@@ -313,12 +313,12 @@ digraph pipeline {
         stickerstylemd -> stickerprompt
         stickerstickers -> stickerprompt
         stickerassets -> stickerprompt
-        stickerprompt -> stickercall [port=out]
-        stickercall -> stickergen [port=call]
-        stickergen -> stickerraw [port=image]
-        stickergen -> stickerrecord [port=record]
-        stickerraw -> stickercut [port=image]
-        stickercut -> stickerout [port=out]
+        stickerprompt:out -> stickercall
+        stickercall -> stickergen:call
+        stickergen:image -> stickerraw
+        stickergen:record -> stickerrecord
+        stickerraw -> stickercut:image
+        stickercut:out -> stickerout
         stickercut -> stickeredges
     }
 
@@ -553,47 +553,47 @@ digraph pipeline {
         ]
 
         modelassets -> modelprompt
-        modelprompt -> modelcall [port=out]
-        modelcall -> redraw [port=call]
-        modelcall -> meshy [port=call]
-        modelcall -> meshyrig [port=call]
-        modelcall -> figuremask [port=call]
-        modelcall -> masks [port=call]
-        modelcall -> accessorymask [port=call]
-        modelsheet -> redraw [port=sheet]
-        modelsheet -> figuremask [port=sheet]
-        redraw -> redrawpng [port=out]
-        redrawpng -> meshy [port=redraw]
-        redrawpng -> masks [port=redraw]
-        meshy -> meshglb [port=out]
-        meshglb -> meshyrig [port=mesh]
-        meshyrig -> meshyglb [port=out]
+        modelprompt:out -> modelcall
+        modelcall -> redraw:call
+        modelcall -> meshy:call
+        modelcall -> meshyrig:call
+        modelcall -> figuremask:call
+        modelcall -> masks:call
+        modelcall -> accessorymask:call
+        modelsheet -> redraw:sheet
+        modelsheet -> figuremask:sheet
+        redraw:out -> redrawpng
+        redrawpng -> meshy:redraw
+        redrawpng -> masks:redraw
+        meshy:out -> meshglb
+        meshglb -> meshyrig:mesh
+        meshyrig:out -> meshyglb
         figuremask -> sheetmask
         masks -> finishmasks
-        meshyglb -> modelviews [port=rig]
-        modelviews -> viewspng [port=out]
-        viewspng -> accessorymask [port=views]
+        meshyglb -> modelviews:rig
+        modelviews:out -> viewspng
+        viewspng -> accessorymask:views
         accessorymask -> accessorymasks
-        redraw -> modelrecord [port=record]
-        meshy -> modelrecord [port=record]
-        meshyrig -> modelrecord [port=record]
-        figuremask -> modelrecord [port=record]
-        masks -> modelrecord [port=record]
-        accessorymask -> modelrecord [port=record]
-        meshyglb -> texpass [port=rig]
-        redrawpng -> texpass [port=redraw]
-        modelsheet -> texpass [port=sheet]
-        sheetmask -> texpass [port=mask]
-        finishmasks -> texpass [port=finishes]
-        texpass -> matched [port=model]
-        texpass -> preview [port=preview]
-        matched -> conform [port=rig]
-        conform -> conformed [port=out]
+        redraw:record -> modelrecord
+        meshy:record -> modelrecord
+        meshyrig:record -> modelrecord
+        figuremask:record -> modelrecord
+        masks:record -> modelrecord
+        accessorymask:record -> modelrecord
+        meshyglb -> texpass:rig
+        redrawpng -> texpass:redraw
+        modelsheet -> texpass:sheet
+        sheetmask -> texpass:mask
+        finishmasks -> texpass:finishes
+        texpass:model -> matched
+        texpass:preview -> preview
+        matched -> conform:rig
+        conform:out -> conformed
         rigproject -> conform
-        conformed -> proxyskin [port=rig]
-        viewspng -> proxyskin [port=views]
-        accessorymasks -> proxyskin [port=accessories]
-        proxyskin -> modelout [port=out]
+        conformed -> proxyskin:rig
+        viewspng -> proxyskin:views
+        accessorymasks -> proxyskin:accessories
+        proxyskin:out -> modelout
     }
 
     subgraph cluster_animproduct {
@@ -633,10 +633,10 @@ digraph pipeline {
             text="The character and its clips"
         ]
 
-        animtemplate -> createanim [port=template, style=dotted]
-        createanim -> animfile [port=document]
-        animfile -> exportchar [port=document]
-        exportchar -> animout [port=out]
+        animtemplate -> createanim:template [style=dotted]
+        createanim:document -> animfile
+        animfile -> exportchar:document
+        exportchar:out -> animout
     }
 
     game [
@@ -647,7 +647,7 @@ digraph pipeline {
     ]
 
     sheetout -> modelsheet [style=dotted]
-    modelout -> createanim [port=model, style=dotted]
+    modelout -> createanim:model [style=dotted]
     modelout -> exportchar
     animout -> game
     sheetout -> shotgen [style=dotted, label="the sheets a shot links"]

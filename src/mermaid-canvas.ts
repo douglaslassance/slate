@@ -194,6 +194,8 @@ function generatedEdges(chart: Flowchart, nodes: Map<string, CanvasNode>): Canva
 		const count = seen.get(base) ?? 0;
 		seen.set(base, count + 1);
 		const [fromSide, toSide] = sides(from, to);
+		// A canvas has no sockets, so a line names the port it plugs into instead.
+		const label = edge.label || edge.toPort || edge.fromPort;
 		edges.push({
 			id: count ? `${base}#${count}` : base,
 			fromNode: from.id,
@@ -201,7 +203,7 @@ function generatedEdges(chart: Flowchart, nodes: Map<string, CanvasNode>): Canva
 			toNode: to.id,
 			toSide,
 			...edgeEnds(edge),
-			...(edge.label ? { label: edge.label } : {}),
+			...(label ? { label } : {}),
 			styleAttributes: {
 				pathfindingMethod: "direct",
 				...(edge.line === "dotted" ? { path: "short-dashed" } : {}),

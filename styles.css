@@ -620,6 +620,83 @@
 	color: var(--text-normal);
 }
 
+/* A card's named sockets, each label beside the socket drawn on its border. */
+.slate-mermaid-ports {
+	width: max-content;
+	min-width: 100%;
+	font-family: var(--font-interface);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.slate-mermaid-ports.is-columns {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--size-4-4);
+	margin-top: var(--size-4-2);
+}
+
+.slate-mermaid-port-column {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-1);
+}
+
+.slate-mermaid-port-column.is-east {
+	align-items: flex-end;
+}
+
+.slate-mermaid-ports.is-row {
+	display: flex;
+	justify-content: space-evenly;
+	gap: var(--size-4-3);
+}
+
+.slate-mermaid-ports.is-north {
+	margin-bottom: var(--size-4-2);
+}
+
+.slate-mermaid-ports.is-north + * {
+	margin-top: 0;
+}
+
+.slate-mermaid-ports.is-south {
+	margin-top: var(--size-4-2);
+}
+
+/* A card's own socket among its named ones, which takes a place but has no name. */
+.slate-mermaid-port.is-own {
+	min-width: 1em;
+	min-height: 1lh;
+}
+
+.slate-mermaid-sockets {
+	position: absolute;
+	top: 0;
+	left: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.slate-mermaid-socket {
+	fill: var(--slate-socket-color, var(--text-faint));
+	stroke: var(--background-primary);
+	stroke-width: 1.5;
+}
+
+/* A step's own socket, for what it finds by itself rather than what it is given, is hollow. */
+.slate-mermaid-socket.is-implicit {
+	fill: var(--background-primary);
+	stroke: var(--slate-socket-color, var(--text-faint));
+}
+
+.slate-mermaid-socket.is-highlighted {
+	stroke: var(--interactive-accent);
+	stroke-width: 2.5;
+}
+
 /* Where a diagram is drawn again at 100% to be exported, out of sight. */
 .slate-mermaid-export {
 	position: fixed;

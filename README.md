@@ -239,7 +239,7 @@ digraph pipeline {
         text="A character drawn from its entry"
         prompt [kind=local, title="Assemble prompt", tool="pipeline/assemble_prompt.py", command="pipeline/assemble_prompt.py {entry} {out}"]
         entry [kind=file, title="Entry", path="assets/{design}.md"]
-        entry -> prompt [port=entry]
+        entry -> prompt:entry
     }
 }
 ```
@@ -252,9 +252,27 @@ digraph pipeline {
 - A cluster's `title`, or else its `label`, names its group, and its `text` sits
   under that name.
 
-An arrow shows its `port`, or else its `label`. `style=dotted` or `dashed` draws
-it dotted, `bold` thick and `invis` not at all, and `dir` sets its heads.
-`rankdir` sets the direction. The source view shows a DOT file as plain text.
+An arrow shows its `label`. `style=dotted` or `dashed` draws it dotted, `bold`
+thick and `invis` not at all, and `dir` sets its heads. `rankdir` sets the
+direction. The source view shows a DOT file as plain text.
+
+#### Ports
+
+An arrow's end may name a port in DOT's own way, `entry -> prompt:entry`, or with
+`tailport` and `headport`. Once any arrow does, the diagram is drawn like a node
+editor. Each card lists its ports along the side lines enter by and the side they
+leave by, the top and bottom running down or the left and right running across,
+and each port is a socket on the card's border that its lines plug into, with no
+arrowheads since the sides show the way. Lines that name no port share a socket
+of the card's own, hollow on a card that also has named ones, for what it reads
+without being given.
+
+A socket's colour is its type. A card's type is its `type` attribute, or else
+the extension of its `path`, so `.png`, `.json` and `.md` files each get a colour
+of the theme's palette, in the order they first appear. A port takes the type of
+the cards plugged into it when they agree, and stays grey when they don't. A
+converted canvas has no sockets, so its lines keep the port's name as their
+label.
 
 ## File explorer
 

@@ -3,7 +3,9 @@
  *
  * A node with a `label` shows it as Markdown. One without builds its card from `kind`, `title`, `path` or `tool`,
  * `text` and `command`, the attributes a pipeline diagram gives each step and file. A subgraph becomes a group
- * titled by its `title`, or its `label`, with its `text` under it.
+ * titled by its `title`, or its `label`, with its `text` under it. An arrow's end may name a port, `a -> b:in`,
+ * which the card draws as a socket, and a node's `type`, or else its `path`'s extension, colours the sockets it
+ * plugs into.
  */
 
 import { parse } from "ts-graphviz/ast";
@@ -21,6 +23,9 @@ const KINDS: Record<string, { icon: string; stroke?: string }> = {
 
 const DIRECTIONS: Record<string, Direction> = { TB: "TB", BT: "BT", LR: "LR", RL: "RL" };
 
+// The sides of a node an arrow may name in place of a port, which a card has no use for.
+const COMPASS = new Set(["n", "ne", "e", "se", "s", "sw", "w", "nw", "c", "_"]);
+
 type Attributes = Record<string, string>;
 
 // The AST statements this reader walks, as ts-graphviz shapes them.
@@ -33,6 +38,7 @@ interface Statement {
 	key?: Literal;
 	value?: Literal;
 	kind?: "Graph" | "Edge" | "Node";
+	port?: Literal;
 	targets?: Statement[];
 	children: Statement[];
 }
@@ -88,7 +94,9 @@ export function parseDot(source: string): Flowchart {
 					break;
 				}
 				case "Edge": {
-					const ends = statement.targets!.map((target) => refs(target).map((id) => mention(id, stack).id));
+					const ends = statement.targets!.map((target) =>
+						refs(target).map((ref) => ({ id: mention(ref.id, stack).id, port: ref.port }))
+					);
 					const given = { ...edge, ...attributes(statement) };
 					for (let i = 0; i + 1 < ends.length; i++) {
 						for (const from of ends[i]) for (const to of ends[i + 1]) chart.edges.push(link(from, to, given, directed));
@@ -122,13 +130,26 @@ function attributes(statement: Statement): Attributes {
 	return out;
 }
 
-function refs(target: Statement): string[] {
-	if (target.type === "NodeRef") return [target.id!.value];
+interface End {
+	id: string;
+	port?: string;
+}
+
+function refs(target: Statement): End[] {
+	if (target.type === "NodeRef") return [{ id: target.id!.value, port: port(target.port?.value) }];
 	return target.children.flatMap(refs);
+}
+
+/** A port as written, or nothing for a compass point, which names a side rather than a socket. */
+function port(value: string | undefined): string | undefined {
+	const name = value?.split(":")[0];
+	return name && !COMPASS.has(name) ? name : undefined;
 }
 
 /** The card's Markdown, its label as given or else built from a pipeline node's attributes. */
 function card(node: FlowNode, a: Attributes): void {
+	const type = a.type ?? extension(a.path);
+	if (type) node.type = type;
 	if (a.color) node.style.stroke = a.color;
 	if (a.fillcolor) node.style.fill = a.fillcolor;
 	if (a.style?.includes("dashed")) node.style["stroke-dasharray"] = "4";
@@ -150,12 +171,19 @@ function card(node: FlowNode, a: Attributes): void {
 	node.markdown = true;
 }
 
+/** The extension of a path's last part, lowercased, or nothing for a folder. */
+function extension(path: string | undefined): string | undefined {
+	const name = path?.split("/").pop() ?? "";
+	const dot = name.lastIndexOf(".");
+	return dot > 0 ? name.slice(dot + 1).toLowerCase() : undefined;
+}
+
 /** A multi-line value's lines, each without the indent the file gave it. */
 function dedent(value: string): string[] {
 	return value.split("\n").map((line) => line.trim());
 }
 
-function link(from: string, to: string, a: Attributes, directed: boolean): FlowEdge {
+function link(from: End, to: End, a: Attributes, directed: boolean): FlowEdge {
 	const style = a.style ?? "";
 	const line: FlowEdge["line"] = /invis/.test(style)
 		? "invisible"
@@ -165,12 +193,16 @@ function link(from: string, to: string, a: Attributes, directed: boolean): FlowE
 				? "thick"
 				: "solid";
 	const dir = a.dir ?? (directed ? "forward" : "none");
+	const fromPort = from.port ?? port(a.tailport);
+	const toPort = to.port ?? port(a.headport);
 	return {
-		from,
-		to,
-		label: a.port ?? a.label ?? "",
+		from: from.id,
+		to: to.id,
+		label: a.label ?? "",
 		line,
 		arrowStart: dir === "back" || dir === "both",
 		arrowEnd: dir === "forward" || dir === "both",
+		...(fromPort ? { fromPort } : {}),
+		...(toPort ? { toPort } : {}),
 	};
 }

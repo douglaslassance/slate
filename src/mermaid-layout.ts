@@ -34,6 +34,16 @@ export interface ChartLayout {
 	size: Size;
 }
 
+export type Side = "NORTH" | "EAST" | "SOUTH" | "WEST";
+
+/** A socket a line plugs into, on a side of its card, at a point measured from the card's top left corner. */
+export interface Port {
+	id: string;
+	side: Side;
+	x: number;
+	y: number;
+}
+
 export interface LayoutOptions {
 	/** Room at the top of a group, inside its box. */
 	groupHeader: number;
@@ -41,7 +51,19 @@ export interface LayoutOptions {
 	/** The height of the title drawn at the top of a group, inside its box, below its header room. */
 	groupTitle?: (id: string) => number | undefined;
 	labelSize?: (text: string) => Size;
+	/** Each card's sockets, which its lines then plug into rather than anywhere on its border. */
+	ports?: Map<string, Port[]>;
+	/** The socket ids each line leaves and enters by, by its place in the chart, when it plugs into sockets. */
+	ends?: ({ from: string; to: string } | null)[];
 }
+
+/** The sides a card takes its lines in by and sends them out by, as the chart runs. */
+export const FLOW_SIDES: Record<Flowchart["direction"], { in: Side; out: Side }> = {
+	TB: { in: "NORTH", out: "SOUTH" },
+	BT: { in: "SOUTH", out: "NORTH" },
+	LR: { in: "WEST", out: "EAST" },
+	RL: { in: "EAST", out: "WEST" },
+};
 
 const DIRECTIONS = { TB: "DOWN", BT: "UP", LR: "RIGHT", RL: "LEFT" } as const;
 
@@ -67,13 +89,29 @@ export async function layoutChart(
 			})),
 		...[...chart.nodes.values()]
 			.filter((n) => (chart.parents.get(n.id) ?? null) === parent)
-			.map((n) => ({ id: n.id, ...sizeOf(n.id) })),
+			.map((n) => {
+				const ports = options.ports?.get(n.id);
+				if (!ports?.length) return { id: n.id, ...sizeOf(n.id) };
+				return {
+					id: n.id,
+					...sizeOf(n.id),
+					layoutOptions: { "elk.portConstraints": "FIXED_POS" },
+					ports: ports.map((port) => ({
+						id: port.id,
+						x: port.x,
+						y: port.y,
+						width: 0,
+						height: 0,
+						layoutOptions: { "elk.port.side": port.side },
+					})),
+				};
+			}),
 	];
 
 	const edges: ElkExtendedEdge[] = chart.edges.map((edge, i) => ({
 		id: `e${i}`,
-		sources: [edge.from],
-		targets: [edge.to],
+		sources: [options.ends?.[i]?.from ?? edge.from],
+		targets: [options.ends?.[i]?.to ?? edge.to],
 		labels: edge.label && options.labelSize ? [{ text: edge.label, ...options.labelSize(edge.label) }] : [],
 	}));
 

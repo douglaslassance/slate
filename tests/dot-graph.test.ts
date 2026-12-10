@@ -34,22 +34,41 @@ test("a node with a label shows it as Markdown, and a bare one its id", () => {
 	assert.equal(cardText(chart.nodes.get("b")!), "**b**");
 });
 
-test("arrows take their port, label, line and heads", () => {
+test("arrows take their label, line and heads, and their ends the ports they name", () => {
 	const chart = parseDot(`digraph {
-		a -> b [port=out]
+		a:out -> b:in
 		a -> c [style=dotted, label="the sheets a shot links"]
-		b -> c [style=bold, dir=both]
-		c -> a [style=invis]
+		b -> c [style=bold, dir=both, tailport=x, headport="y:n"]
+		c -> a:n [style=invis]
 	}`);
 	const line = (i: number) => {
-		const { label, line, arrowStart, arrowEnd } = chart.edges[i];
-		return { label, line, arrowStart, arrowEnd };
+		const { label, line, arrowStart, arrowEnd, fromPort, toPort } = chart.edges[i];
+		return { label, line, arrowStart, arrowEnd, fromPort, toPort };
 	};
-	assert.deepEqual(line(0), { label: "out", line: "solid", arrowStart: false, arrowEnd: true });
-	assert.deepEqual(line(1), { label: "the sheets a shot links", line: "dotted", arrowStart: false, arrowEnd: true });
-	assert.deepEqual(line(2), { label: "", line: "thick", arrowStart: true, arrowEnd: true });
-	assert.equal(line(3).line, "invisible");
+	assert.deepEqual(line(0), { label: "", line: "solid", arrowStart: false, arrowEnd: true, fromPort: "out", toPort: "in" });
+	assert.deepEqual(line(1), {
+		label: "the sheets a shot links",
+		line: "dotted",
+		arrowStart: false,
+		arrowEnd: true,
+		fromPort: undefined,
+		toPort: undefined,
+	});
+	assert.deepEqual(line(2), { label: "", line: "thick", arrowStart: true, arrowEnd: true, fromPort: "x", toPort: "y" });
+	assert.deepEqual([line(3).line, line(3).toPort], ["invisible", undefined]);
 	assert.equal(parseDot("graph { a -- b }").edges[0].arrowEnd, false);
+});
+
+test("a node's type is its own, or else its path's extension", () => {
+	const chart = parseDot(`digraph {
+		a [path="img/{design}_alpha.PNG"]
+		b [path="fonts"]
+		c [type=sheet, path="img/c.png"]
+	}`);
+	assert.deepEqual(
+		["a", "b", "c"].map((id) => chart.nodes.get(id)!.type),
+		["png", undefined, "sheet"]
+	);
 });
 
 test("a cluster inside a cluster keeps its parent, title and text", () => {
@@ -90,7 +109,12 @@ test("the pipeline in DOT draws the same cards, groups and arrows as the Mermaid
 	const groups = (chart: Flowchart) =>
 		[...chart.subgraphs.values()].map(({ id, title, text, parent }) => ({ id: group(id), title, text, parent: group(parent) }));
 	assert.deepEqual(groups(dot), groups(mermaid));
+	// The Mermaid file labelled an arrow with the port the DOT names on its end.
 	const arrows = (chart: Flowchart) =>
-		chart.edges.map(({ from, to, label, line, arrowStart, arrowEnd }) => `${from} ${to} ${label} ${line} ${arrowStart} ${arrowEnd}`).sort();
+		chart.edges
+			.map(({ from, to, label, line, arrowStart, arrowEnd, fromPort, toPort }) =>
+				[from, to, label || toPort || fromPort || "", line, arrowStart, arrowEnd].join(" ")
+			)
+			.sort();
 	assert.deepEqual(arrows(dot), arrows(mermaid));
 });

@@ -15,6 +15,8 @@ export interface FlowNode {
 	markdown: boolean;
 	classes: string[];
 	style: Record<string, string>;
+	/** What the node holds, like a file's extension, which colours the sockets it plugs into. */
+	type?: string;
 }
 
 export interface FlowSubgraph {
@@ -33,6 +35,10 @@ export interface FlowEdge {
 	line: "solid" | "dotted" | "thick" | "invisible";
 	arrowStart: boolean;
 	arrowEnd: boolean;
+	/** The socket the line leaves its first node by, or the node itself when unnamed. */
+	fromPort?: string;
+	/** The socket the line enters its second node by, or the node itself when unnamed. */
+	toPort?: string;
 }
 
 export interface Flowchart {
