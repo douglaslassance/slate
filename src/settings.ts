@@ -1,5 +1,6 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type SlatePlugin from "./main";
+import type { DiagramDirection } from "./mermaid-flowchart.ts";
 
 export interface SlateSettings {
 	hideEmptyFolders: boolean;
@@ -7,6 +8,7 @@ export interface SlateSettings {
 
 	syncMermaidCanvas: boolean;
 	mermaidPngScale: number;
+	diagramDirection: DiagramDirection;
 
 	formatFountainOnSave: boolean;
 }
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: SlateSettings = {
 
 	syncMermaidCanvas: true,
 	mermaidPngScale: 1,
+	diagramDirection: "file",
 
 	formatFountainOnSave: false,
 };
@@ -71,12 +74,26 @@ export class SlateSettingTab extends PluginSettingTab {
 			);
 		ignoredSetting.settingEl.toggle(this.plugin.settings.hideEmptyFolders);
 
-		containerEl.createEl("h2", { text: "Mermaid integration" });
+		containerEl.createEl("h2", { text: "Diagrams" });
+
+		new Setting(containerEl)
+			.setName("Diagram direction")
+			.setDesc("Which way Mermaid and DOT diagrams run. Each file can say, or every diagram runs the same way.")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOptions({ file: "As the file says", TB: "Top to bottom", LR: "Left to right" })
+					.setValue(this.plugin.settings.diagramDirection)
+					.onChange(async (value) => {
+						this.plugin.settings.diagramDirection = value as DiagramDirection;
+						await this.plugin.saveSettings();
+						this.plugin.redrawDiagrams();
+					})
+			);
 
 		new Setting(containerEl)
 			.setName("Keep canvases in sync")
 			.setDesc(
-				"Redraw the canvas beside a Mermaid file whenever the file changes, keeping cards where you moved them."
+				"Redraw the canvas beside a diagram file whenever the file changes, keeping cards where you moved them."
 			)
 			.addToggle((toggle) =>
 				toggle

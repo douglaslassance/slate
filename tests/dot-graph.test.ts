@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { type Flowchart, appearance, cardText, parseFlowchart } from "../src/mermaid-flowchart.ts";
+import { type Flowchart, appearance, cardText, orient, parseFlowchart } from "../src/mermaid-flowchart.ts";
 import { parseDot } from "../src/dot-graph.ts";
 import { fixture } from "./helpers.ts";
 
@@ -117,4 +117,10 @@ test("the pipeline in DOT draws the same cards, groups and arrows as the Mermaid
 			)
 			.sort();
 	assert.deepEqual(arrows(dot), arrows(mermaid));
+});
+
+test("the reader's direction wins over the file's, unless they leave it to the file", () => {
+	const source = "digraph { rankdir=LR; a -> b }";
+	assert.equal(orient(parseDot(source), "TB").direction, "TB");
+	assert.equal(orient(parseDot(source), "file").direction, "LR");
 });

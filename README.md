@@ -254,7 +254,8 @@ digraph pipeline {
 
 An arrow shows its `label`. `style=dotted` or `dashed` draws it dotted, `bold`
 thick and `invis` not at all, and `dir` sets its heads. `rankdir` sets the
-direction. The source view shows a DOT file as plain text.
+direction, unless _Diagram direction_ in the settings lays every diagram out top
+to bottom or left to right. The source view shows a DOT file as plain text.
 
 #### Ports
 

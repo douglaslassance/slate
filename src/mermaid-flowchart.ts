@@ -9,6 +9,15 @@
 
 export type Direction = "TB" | "BT" | "LR" | "RL";
 
+/** Which way the reader wants diagrams to run, or `file` for the way each file says. */
+export type DiagramDirection = "file" | "TB" | "LR";
+
+/** The chart turned to run the way the reader wants, when they want one. */
+export function orient<T extends Flowchart | null>(chart: T, direction: DiagramDirection): T {
+	if (chart && direction !== "file") chart.direction = direction;
+	return chart;
+}
+
 export interface FlowNode {
 	id: string;
 	label: string;

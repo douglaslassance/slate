@@ -1,7 +1,7 @@
 /** Writes the canvas beside a Mermaid file and keeps it in step as the file changes. */
 
 import { type App, TFile } from "obsidian";
-import { parseFlowchart } from "./mermaid-flowchart.ts";
+import { type DiagramDirection, orient, parseFlowchart } from "./mermaid-flowchart.ts";
 import { isDotFile, parseDot } from "./dot-graph.ts";
 import { type CanvasData, canonical, isGenerated, layoutFlowchart, mergeCanvas, serialize } from "./mermaid-canvas.ts";
 
@@ -15,9 +15,9 @@ export function canvasPathFor(file: TFile): string {
  * Brings `diagram.canvas` in line with `diagram.mmd`, creating it when `create`
  * is set. Returns the canvas, or null when there is none to sync.
  */
-export async function syncCanvas(app: App, file: TFile, create: boolean): Promise<TFile | null> {
+export async function syncCanvas(app: App, file: TFile, create: boolean, direction: DiagramDirection): Promise<TFile | null> {
 	const source = await app.vault.read(file);
-	const chart = isDotFile(file.extension) ? parseDot(source) : parseFlowchart(source);
+	const chart = orient(isDotFile(file.extension) ? parseDot(source) : parseFlowchart(source), direction);
 	const fresh = await layoutFlowchart(chart);
 	const path = canvasPathFor(file);
 	const existing = app.vault.getAbstractFileByPath(path);

@@ -11,7 +11,7 @@
 
 import { type App, Notice, type TFile, loadMermaid } from "obsidian";
 import { elementToSVG, inlineResources } from "dom-to-svg";
-import { mermaidSafe } from "./mermaid-flowchart.ts";
+import { type DiagramDirection, mermaidSafe, orient } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
 import { isDotFile, parseDot } from "./dot-graph.ts";
 import { errorMessage, flowchartOf, measuredSize, naturalSize } from "./mermaid-view.ts";
@@ -22,12 +22,18 @@ export type ExportFormat = "png" | "svg" | "pdf";
 const MARGIN = 32;
 
 /** Asks where to save `file`, exports it there, and says how it went in a notice. */
-export async function exportWithNotice(app: App, file: TFile, format: ExportFormat, scale: number): Promise<void> {
+export async function exportWithNotice(
+	app: App,
+	file: TFile,
+	format: ExportFormat,
+	scale: number,
+	direction: DiagramDirection
+): Promise<void> {
 	const destination = await askWhereToSave(app, file, format);
 	if (!destination) return;
 	const notice = new Notice(`Slate: Exporting ${file.basename} as ${format.toUpperCase()}…`, 0);
 	try {
-		await exportDiagram(app, file, format, destination, scale);
+		await exportDiagram(app, file, format, destination, scale, direction);
 		notice.hide();
 		new Notice(`Slate: Saved ${destination}.`);
 	} catch (err) {
@@ -61,13 +67,14 @@ export async function exportDiagram(
 	file: TFile,
 	format: ExportFormat,
 	destination: string,
-	scale: number
+	scale: number,
+	direction: DiagramDirection
 ): Promise<void> {
 	const source = await app.vault.read(file);
 	const host = document.body.createDiv({ cls: "slate-mermaid-export" });
 	let dispose = () => {};
 	try {
-		({ dispose } = await draw(app, source, file.path, host));
+		({ dispose } = await draw(app, source, file.path, host, direction));
 		const svg = await toSvg(host);
 		if (format === "svg") await write(destination, svg);
 		else if (format === "png") await write(destination, await toPng(svg, host, scale));
@@ -79,12 +86,18 @@ export async function exportDiagram(
 }
 
 /** Draws the diagram at 100% inside `host`, as the view does: cards for a flowchart, Mermaid for the rest. */
-async function draw(app: App, source: string, sourcePath: string, host: HTMLElement): Promise<{ dispose: () => void }> {
+async function draw(
+	app: App,
+	source: string,
+	sourcePath: string,
+	host: HTMLElement,
+	direction: DiagramDirection
+): Promise<{ dispose: () => void }> {
 	const dot = isDotFile(sourcePath.slice(sourcePath.lastIndexOf(".") + 1));
 	const mermaid = dot ? null : await loadMermaid();
 	const drawable = mermaidSafe(source);
 	await mermaid?.parse(drawable);
-	const chart = dot ? parseDot(source) : flowchartOf(source);
+	const chart = orient(dot ? parseDot(source) : flowchartOf(source), direction);
 	if (chart) {
 		const scene = await renderCards(app, chart, sourcePath, host);
 		scene.el.querySelectorAll(".slate-mermaid-edge-hit").forEach((hit) => hit.remove());

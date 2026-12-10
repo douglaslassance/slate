@@ -2,7 +2,7 @@
 
 import { Component, FileView, type Menu, type TFile, type WorkspaceLeaf, loadMermaid, setIcon, setTooltip } from "obsidian";
 import { type Size, type View, centered, fitted, stepScale, zoomAt, zoomTo } from "./viewport.ts";
-import { type Flowchart, mermaidSafe, parseFlowchart } from "./mermaid-flowchart.ts";
+import { type DiagramDirection, type Flowchart, mermaidSafe, orient, parseFlowchart } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
 import { type Token, highlight } from "./mermaid-highlight.ts";
 import { DOT_EXTENSIONS, isDotFile, parseDot } from "./dot-graph.ts";
@@ -37,7 +37,8 @@ export class MermaidView extends FileView {
 	constructor(
 		leaf: WorkspaceLeaf,
 		private convertToCanvas: (file: TFile) => void,
-		private exportScale: () => number
+		private exportScale: () => number,
+		private direction: () => DiagramDirection
 	) {
 		super(leaf);
 	}
@@ -63,9 +64,7 @@ export class MermaidView extends FileView {
 		this.canvas = this.addChild(new DiagramCanvas(this.contentEl));
 		this.toolbar = new Toolbar(this.contentEl, this.canvas);
 		this.canvas.onScale = (scale) => this.toolbar.setScale(scale);
-		this.canvas.onShown = () => {
-			if (this.file && this.source !== null) void this.show(this.source, this.file.path);
-		};
+		this.canvas.onShown = () => this.redraw();
 		this.errorEl = this.contentEl.createDiv({ cls: "slate-mermaid-error" });
 		this.errorEl.hide();
 		this.sourceEl = this.contentEl.createEl("pre", { cls: "slate-mermaid-source" });
@@ -113,6 +112,11 @@ export class MermaidView extends FileView {
 		this.canvas.fit();
 	}
 
+	/** Draws the diagram again, as after a change to a setting it is drawn by. */
+	redraw(): void {
+		if (this.file && this.source !== null) void this.show(this.source, this.file.path);
+	}
+
 	/** Swaps the drawn diagram for the Mermaid it is drawn from. */
 	toggleSource(): void {
 		this.showingSource = !this.showingSource;
@@ -148,7 +152,7 @@ export class MermaidView extends FileView {
 	}
 
 	async export(format: ExportFormat): Promise<void> {
-		if (this.file) await exportWithNotice(this.app, this.file, format, this.exportScale());
+		if (this.file) await exportWithNotice(this.app, this.file, format, this.exportScale(), this.direction());
 	}
 
 	private async reload(file: TFile): Promise<void> {
@@ -166,7 +170,7 @@ export class MermaidView extends FileView {
 			const mermaid = dot ? null : await loadMermaid();
 			const drawable = mermaidSafe(source);
 			await mermaid?.parse(drawable);
-			const chart = dot ? parseDot(source) : flowchartOf(source);
+			const chart = orient(dot ? parseDot(source) : flowchartOf(source), this.direction());
 			// A hidden pane measures every card as empty, so the cards wait until it shows.
 			if (chart && !this.canvas.isShown) return;
 			if (chart) {

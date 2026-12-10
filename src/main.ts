@@ -135,7 +135,13 @@ export default class SlatePlugin extends Plugin {
 	private registerMermaidSupport(): void {
 		this.registerView(
 			MERMAID_VIEW_TYPE,
-			(leaf) => new MermaidView(leaf, (file) => void this.convertToCanvas(file), () => this.settings.mermaidPngScale)
+			(leaf) =>
+				new MermaidView(
+					leaf,
+					(file) => void this.convertToCanvas(file),
+					() => this.settings.mermaidPngScale,
+					() => this.settings.diagramDirection
+				)
 		);
 		try {
 			this.registerExtensions(MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE);
@@ -181,7 +187,9 @@ export default class SlatePlugin extends Plugin {
 				checkCallback: (checking) => {
 					const file = this.app.workspace.getActiveFile();
 					if (!file || !DIAGRAM_EXTENSIONS.includes(file.extension)) return false;
-					if (!checking) void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale);
+					if (!checking) {
+						void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale, this.settings.diagramDirection);
+					}
 					return true;
 				},
 			});
@@ -195,7 +203,10 @@ export default class SlatePlugin extends Plugin {
 							.setSection("action")
 							.setIcon("image-down")
 							.setTitle(`Export as ${format.toUpperCase()}`)
-							.onClick(() => void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale))
+							.onClick(
+								() =>
+									void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale, this.settings.diagramDirection)
+							)
 					);
 				}
 			})
@@ -227,14 +238,14 @@ export default class SlatePlugin extends Plugin {
 		window.clearTimeout(this.canvasSyncTimers.get(file.path));
 		const timer = window.setTimeout(() => {
 			this.canvasSyncTimers.delete(file.path);
-			syncCanvas(this.app, file, false).catch((err) => log(`Could not sync the canvas of ${file.path}.`, err));
+			syncCanvas(this.app, file, false, this.settings.diagramDirection).catch((err) => log(`Could not sync the canvas of ${file.path}.`, err));
 		}, 300);
 		this.canvasSyncTimers.set(file.path, timer);
 	}
 
 	private async convertToCanvas(file: TFile): Promise<void> {
 		try {
-			const canvas = await syncCanvas(this.app, file, true);
+			const canvas = await syncCanvas(this.app, file, true, this.settings.diagramDirection);
 			if (canvas) await this.app.workspace.getLeaf("tab").openFile(canvas);
 		} catch (err) {
 			if (err instanceof NotAFlowchartError || err instanceof CanvasTakenError) {
@@ -363,6 +374,13 @@ export default class SlatePlugin extends Plugin {
 			// A formatter failure must never block the save itself.
 			log("Format on save failed.", err);
 			return false;
+		}
+	}
+
+	/** Draws every open diagram again, after a setting they are drawn by changes. */
+	redrawDiagrams(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType(MERMAID_VIEW_TYPE)) {
+			if (leaf.view instanceof MermaidView) leaf.view.redraw();
 		}
 	}
 
