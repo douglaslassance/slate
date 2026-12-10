@@ -549,24 +549,58 @@
 	left: 0;
 	overflow: visible;
 	pointer-events: none;
+	/* A screen pixel in the scene's own pixels, never less than one, so a zoomed out line stays easy to point at and see lit. */
+	--slate-mermaid-pixel: max(1px, calc(1px / var(--slate-mermaid-zoom, 1)));
 }
 
-.slate-mermaid-edge {
+.slate-mermaid-edge-line {
 	fill: none;
 	stroke: var(--text-faint);
 	stroke-width: 1.5;
 }
 
-.slate-mermaid-edge.is-dotted {
+.slate-mermaid-edge.is-dotted .slate-mermaid-edge-line {
 	stroke-dasharray: 5 4;
 }
 
-.slate-mermaid-edge.is-thick {
+.slate-mermaid-edge.is-thick .slate-mermaid-edge-line {
 	stroke-width: 3;
 }
 
 .slate-mermaid-arrow {
 	fill: var(--text-faint);
+}
+
+/* Wider than the line, so the pointer need not land on it exactly. */
+.slate-mermaid-edge-hit {
+	fill: none;
+	stroke: transparent;
+	stroke-width: calc(12 * var(--slate-mermaid-pixel));
+	pointer-events: stroke;
+}
+
+/* The line under the pointer, set off from the lines it passes over by a band of background. */
+.slate-mermaid-edge.is-highlighted .slate-mermaid-edge-line {
+	stroke: var(--interactive-accent);
+	stroke-width: calc(2.5 * var(--slate-mermaid-pixel));
+}
+
+.slate-mermaid-edge.is-highlighted.is-thick .slate-mermaid-edge-line {
+	stroke-width: calc(4 * var(--slate-mermaid-pixel));
+}
+
+.slate-mermaid-edge.is-highlighted .slate-mermaid-arrow {
+	fill: var(--interactive-accent);
+}
+
+.slate-mermaid-edge-halo {
+	fill: none;
+	stroke: var(--background-primary);
+	stroke-width: calc(7 * var(--slate-mermaid-pixel));
+}
+
+.slate-mermaid-edge.is-thick .slate-mermaid-edge-halo {
+	stroke-width: calc(9 * var(--slate-mermaid-pixel));
 }
 
 .slate-mermaid-edge-label {
@@ -579,6 +613,11 @@
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	white-space: nowrap;
+}
+
+.slate-mermaid-edge-label.is-highlighted {
+	border-color: var(--interactive-accent);
+	color: var(--text-normal);
 }
 
 /* Where a diagram is drawn again at 100% to be exported, out of sight. */

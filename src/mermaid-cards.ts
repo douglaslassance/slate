@@ -8,7 +8,7 @@
 
 import { type App, Component, Keymap, MarkdownRenderer } from "obsidian";
 import { type Flowchart, appearance, cardText } from "./mermaid-flowchart.ts";
-import { type Size, layoutChart, roundedPath } from "./mermaid-layout.ts";
+import { type Crossing, type Point, type RoutedEdge, type Size, crossings, layoutChart, roundedPath } from "./mermaid-layout.ts";
 
 export interface CardScene {
 	el: HTMLElement;
@@ -20,8 +20,10 @@ const SVG = "http://www.w3.org/2000/svg";
 // Content pixels.
 const GROUP_PADDING = 20;
 const CORNER_RADIUS = 10;
-
-let sceneCount = 0;
+const HOP_RADIUS = 5;
+// The arrowhead's length along its line and half its width across it.
+const ARROW_LENGTH = 10;
+const ARROW_HALF_WIDTH = 4;
 
 /** Builds the scene inside `parent`, hidden while it is measured. */
 export async function renderCards(app: App, chart: Flowchart, sourcePath: string, parent: HTMLElement): Promise<CardScene> {
@@ -105,23 +107,20 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 		}
 
 		const svg = edgeLayer(layout.size);
-		const arrow = arrowMarker(svg);
-		for (const routed of layout.edges) {
-			if (routed.edge.line === "invisible") continue;
-			const path = document.createElementNS(SVG, "path");
-			path.setAttribute("d", roundedPath(routed.points, CORNER_RADIUS));
-			path.setAttribute("class", `slate-mermaid-edge is-${routed.edge.line}`);
-			if (routed.edge.arrowEnd) path.setAttribute("marker-end", `url(#${arrow})`);
-			if (routed.edge.arrowStart) path.setAttribute("marker-start", `url(#${arrow})`);
-			svg.appendChild(path);
-		}
+		const drawn = layout.edges.filter((routed) => routed.edge.line !== "invisible");
+		const hops = crossings(drawn.map((routed) => routed.points));
+		const lines = drawn.map((routed, i) => drawLine(svg, routed, hops[i]));
 		el.insertBefore(svg, cards.values().next().value ?? null);
 
 		for (const [id, box] of layout.nodes) place(cards.get(id)!, box);
+		const labels = new Map<RoutedEdge, HTMLElement>();
 		for (const routed of layout.edges) {
 			if (!routed.label || !routed.edge.label) continue;
-			place(el.createDiv({ cls: "slate-mermaid-edge-label", text: routed.edge.label }), routed.label);
+			const label = el.createDiv({ cls: "slate-mermaid-edge-label", text: routed.edge.label });
+			place(label, routed.label);
+			labels.set(routed, label);
 		}
+		highlightOnHover(svg, lines, drawn.map((routed) => labels.get(routed) ?? null));
 
 		el.style.width = `${layout.size.width}px`;
 		el.style.height = `${layout.size.height}px`;
@@ -173,33 +172,61 @@ function place(el: HTMLElement, box: { x: number; y: number; width: number; heig
 }
 
 function edgeLayer(size: Size): SVGSVGElement {
-	const svg = document.createElementNS(SVG, "svg");
-	svg.setAttribute("class", "slate-mermaid-edges");
-	svg.setAttribute("width", String(size.width));
-	svg.setAttribute("height", String(size.height));
-	return svg;
+	return svgElement("svg", "slate-mermaid-edges", { width: String(size.width), height: String(size.height) });
 }
 
-/** One arrowhead for the scene, which turns to face either end of a line. */
-function arrowMarker(svg: SVGSVGElement): string {
-	const id = `slate-mermaid-arrow-${++sceneCount}`;
-	const defs = document.createElementNS(SVG, "defs");
-	const marker = document.createElementNS(SVG, "marker");
-	marker.setAttribute("id", id);
-	marker.setAttribute("viewBox", "0 0 10 10");
-	marker.setAttribute("refX", "10");
-	marker.setAttribute("refY", "5");
-	marker.setAttribute("markerWidth", "10");
-	marker.setAttribute("markerHeight", "10");
-	marker.setAttribute("markerUnits", "userSpaceOnUse");
-	marker.setAttribute("orient", "auto-start-reverse");
-	const head = document.createElementNS(SVG, "path");
-	head.setAttribute("d", "M0,1 L10,5 L0,9 z");
-	head.setAttribute("class", "slate-mermaid-arrow");
-	marker.appendChild(head);
-	defs.appendChild(marker);
-	svg.appendChild(defs);
-	return id;
+/** A line with its arrowheads, and a wider stroke along it that catches the pointer. */
+function drawLine(svg: SVGSVGElement, routed: RoutedEdge, hops: Crossing[]): SVGGElement {
+	const { edge, points } = routed;
+	const line = svgElement("g", `slate-mermaid-edge is-${edge.line}`);
+	const d = roundedPath(points, CORNER_RADIUS, { at: hops, radius: HOP_RADIUS });
+	line.appendChild(svgElement("path", "slate-mermaid-edge-line", { d }));
+	if (edge.arrowEnd) line.appendChild(arrowHead(points[points.length - 1], points[points.length - 2]));
+	if (edge.arrowStart) line.appendChild(arrowHead(points[0], points[1]));
+	line.appendChild(svgElement("path", "slate-mermaid-edge-hit", { d }));
+	svg.appendChild(line);
+	return line;
+}
+
+/** An arrowhead whose tip sits on `tip`, pointing away from `from`. */
+function arrowHead(tip: Point, from: Point): SVGPathElement {
+	const length = Math.hypot(tip.x - from.x, tip.y - from.y) || 1;
+	const [ux, uy] = [(tip.x - from.x) / length, (tip.y - from.y) / length];
+	const [bx, by] = [tip.x - ux * ARROW_LENGTH, tip.y - uy * ARROW_LENGTH];
+	const [nx, ny] = [-uy * ARROW_HALF_WIDTH, ux * ARROW_HALF_WIDTH];
+	const d = `M${bx + nx},${by + ny} L${tip.x},${tip.y} L${bx - nx},${by - ny} z`;
+	return svgElement("path", "slate-mermaid-arrow", { d });
+}
+
+/** Lights up the line or label under the pointer, drawn again above the other lines to follow it through them. */
+function highlightOnHover(svg: SVGSVGElement, lines: SVGGElement[], labels: (HTMLElement | null)[]): void {
+	const top = svgElement("g", "slate-mermaid-edge-top");
+	svg.appendChild(top);
+	const light = (i: number, on: boolean) => {
+		lines[i].classList.toggle("is-highlighted", on);
+		labels[i]?.toggleClass("is-highlighted", on);
+		top.replaceChildren();
+		if (!on) return;
+		const copy = lines[i].cloneNode(true) as SVGGElement;
+		copy.querySelector(".slate-mermaid-edge-hit")?.remove();
+		const halo = copy.querySelector(".slate-mermaid-edge-line")!.cloneNode() as SVGPathElement;
+		halo.setAttribute("class", "slate-mermaid-edge-halo");
+		copy.prepend(halo);
+		top.appendChild(copy);
+	};
+	lines.forEach((line, i) => {
+		for (const target of [line.querySelector(".slate-mermaid-edge-hit"), labels[i]]) {
+			target?.addEventListener("pointerenter", () => light(i, true));
+			target?.addEventListener("pointerleave", () => light(i, false));
+		}
+	});
+}
+
+function svgElement<K extends keyof SVGElementTagNameMap>(tag: K, cls: string, attributes: Record<string, string> = {}): SVGElementTagNameMap[K] {
+	const element = document.createElementNS(SVG, tag);
+	element.setAttribute("class", cls);
+	for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+	return element;
 }
 
 /** Rendered Markdown leaves links to the view that shows it. */

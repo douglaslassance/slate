@@ -85,6 +85,7 @@ async function draw(app: App, source: string, sourcePath: string, host: HTMLElem
 	const chart = flowchartOf(source);
 	if (chart) {
 		const scene = await renderCards(app, chart, sourcePath, host);
+		scene.el.querySelectorAll(".slate-mermaid-edge-hit").forEach((hit) => hit.remove());
 		scene.el.style.left = `${MARGIN}px`;
 		scene.el.style.top = `${MARGIN}px`;
 		host.style.width = `${scene.size.width + 2 * MARGIN}px`;

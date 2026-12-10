@@ -441,6 +441,7 @@ class DiagramCanvas extends Component {
 		}
 		const scaled = this.scene ? ` scale(${scale})` : "";
 		this.host.style.transform = `translate(${snap(x)}px, ${snap(y)}px)${scaled}`;
+		this.host.style.setProperty("--slate-mermaid-zoom", String(scale));
 		let grid = GRID * scale;
 		while (grid < 12) grid *= 2;
 		while (grid > 48) grid /= 2;

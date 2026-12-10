@@ -161,10 +161,14 @@ A flowchart is drawn as cards: each node's label is rendered as Markdown by
 Obsidian, so headings, lists, links and highlighted code blocks look as they do
 in a note, and each card is measured before the layout is built around it.
 Subgraphs become titled groups and links run as right-angled lines with rounded
-corners, routed by [ELK](https://eclipse.dev/elk/). Every other kind of diagram
-is drawn by Obsidian's own Mermaid, redrawn at each zoom so it stays sharp. When
-the file changes, the diagram reloads and keeps its framing. A syntax error
-shows Mermaid's message over the last diagram that worked.
+corners, routed by [ELK](https://eclipse.dev/elk/). Where two lines cross, the
+one drawn on top hops over the other, so a crossing never reads as a junction.
+Hovering a line or its label lights it up in the theme's accent colour from end
+to end, drawn over every other line so it can be followed through the rest.
+Every other kind of diagram is drawn by Obsidian's own Mermaid, redrawn at each
+zoom so it stays sharp. When the file changes, the diagram reloads and keeps its
+framing. A syntax error shows Mermaid's message over the last diagram that
+worked.
 
 The view only reads the file, so editing it elsewhere is always safe. Like
 `.fountain`, the extensions can belong to one plugin only, and Slate says so in

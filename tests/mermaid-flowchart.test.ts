@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { NotAFlowchartError, cardText, mermaidSafe, parseFlowchart } from "../src/mermaid-flowchart.ts";
-import { layoutChart, roundedPath } from "../src/mermaid-layout.ts";
+import { crossings, layoutChart, roundedPath } from "../src/mermaid-layout.ts";
 
 const pipeline = readFileSync(fileURLToPath(new URL("./fixtures/pipeline.mmd", import.meta.url)), "utf8");
 
@@ -152,4 +152,39 @@ test("a group's title sits inside its box, above its cards", async () => {
 test("rounded paths cut each corner by the radius", () => {
 	const d = roundedPath([{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 100, y: 100 }], 10);
 	assert.equal(d, "M0,0 L0,90 Q0,100 10,100 L100,100");
+});
+
+test("a line jumps the lines drawn before it, never those drawn after", () => {
+	const across = [{ x: 0, y: 50 }, { x: 100, y: 50 }];
+	const down = [{ x: 50, y: 0 }, { x: 50, y: 20 }, { x: 50, y: 100 }];
+	assert.deepEqual(crossings([across, down]), [[], [{ segment: 1, at: 30 }]]);
+	assert.deepEqual(crossings([down, across]), [[], [{ segment: 0, at: 50 }]]);
+});
+
+test("lines that only touch or run alongside each other never hop", () => {
+	const across = [{ x: 0, y: 50 }, { x: 100, y: 50 }];
+	const branch = [{ x: 50, y: 50 }, { x: 50, y: 100 }];
+	const alongside = [{ x: 20, y: 50 }, { x: 150, y: 50 }];
+	assert.deepEqual(crossings([across, branch, alongside]), [[], [], []]);
+});
+
+test("a hop bows up over the line it crosses, whichever way its line runs", () => {
+	const hops = { at: [{ segment: 0, at: 50 }], radius: 5 };
+	assert.equal(roundedPath([{ x: 0, y: 0 }, { x: 100, y: 0 }], 10, hops), "M0,0 L45,0 A5,5 0 0 1 55,0 L100,0");
+	assert.equal(roundedPath([{ x: 100, y: 0 }, { x: 0, y: 0 }], 10, hops), "M100,0 L55,0 A5,5 0 0 0 45,0 L0,0");
+});
+
+test("hops closer than their radius merge, and none reaches a line's ends", () => {
+	const straight = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+	const near = { at: [{ segment: 0, at: 40 }, { segment: 0, at: 48 }], radius: 5 };
+	assert.equal(roundedPath(straight, 10, near), "M0,0 L35,0 A9,5 0 0 1 53,0 L100,0");
+	assert.equal(roundedPath(straight, 10, { at: [{ segment: 0, at: 95 }], radius: 5 }), "M0,0 L100,0");
+});
+
+test("a corner tightens to make room for a hop beside it, and a hop at the corner itself is cut", () => {
+	const corner = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }];
+	const beside = roundedPath(corner, 10, { at: [{ segment: 0, at: 87 }, { segment: 1, at: 12 }], radius: 5 });
+	assert.equal(beside, "M0,0 L82,0 A5,5 0 0 1 92,0 L93,0 Q100,0 100,7 L100,7 A5,5 0 0 0 100,17 L100,100");
+	const at = roundedPath(corner, 10, { at: [{ segment: 0, at: 98 }], radius: 5 });
+	assert.equal(at, "M0,0 L93,0 A3.5,5 0 0 1 100,0 L100,0 Q100,0 100,0 L100,100");
 });

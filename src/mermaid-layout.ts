@@ -136,20 +136,115 @@ function collectEdges(node: ElkNode, out: Map<string, ElkExtendedEdge>): void {
 	for (const child of node.children ?? []) collectEdges(child, out);
 }
 
-/** An SVG path through `points`, its corners rounded by up to `radius`. */
-export function roundedPath(points: Point[], radius: number): string {
+/** Where a line crosses another, as the distance from the start of one of its segments. */
+export interface Crossing {
+	segment: number;
+	at: number;
+}
+
+/** Where a line crosses others, and the radius of the arc it jumps them with. */
+export interface Hops {
+	at: Crossing[];
+	radius: number;
+}
+
+// Pixels a crossing keeps from the end of either segment, so lines that only touch never hop.
+const TOUCH = 0.5;
+
+/** Where each line crosses the lines drawn before it, which it jumps since it is drawn over them. */
+export function crossings(lines: Point[][]): Crossing[][] {
+	return lines.map((line, top) => {
+		const found: Crossing[] = [];
+		for (let segment = 0; segment < line.length - 1; segment++) {
+			for (const under of lines.slice(0, top)) {
+				for (let i = 0; i < under.length - 1; i++) {
+					const at = intersection(line[segment], line[segment + 1], under[i], under[i + 1]);
+					if (at !== null) found.push({ segment, at });
+				}
+			}
+		}
+		return found.sort((a, b) => a.segment - b.segment || a.at - b.at);
+	});
+}
+
+/** How far along `a1`, `a2` it crosses `b1`, `b2`, or null when they only touch or never meet. */
+function intersection(a1: Point, a2: Point, b1: Point, b2: Point): number | null {
+	const r = { x: a2.x - a1.x, y: a2.y - a1.y };
+	const s = { x: b2.x - b1.x, y: b2.y - b1.y };
+	const denominator = cross(r, s);
+	if (Math.abs(denominator) < 1e-9) return null;
+	const q = { x: b1.x - a1.x, y: b1.y - a1.y };
+	const t = cross(q, s) / denominator;
+	const u = cross(q, r) / denominator;
+	const [lengthA, lengthB] = [Math.hypot(r.x, r.y), Math.hypot(s.x, s.y)];
+	const inside = (f: number, length: number) => f * length > TOUCH && f * length < length - TOUCH;
+	return inside(t, lengthA) && inside(u, lengthB) ? t * lengthA : null;
+}
+
+function cross(a: Point, b: Point): number {
+	return a.x * b.y - a.y * b.x;
+}
+
+/** An SVG path through `points`, its corners rounded by up to `radius`, jumping each of `hops` with an arc. */
+export function roundedPath(points: Point[], radius: number, hops: Hops = { at: [], radius: 0 }): string {
 	if (points.length < 2) return "";
+	const last = points.length - 1;
+	const corners = points.map((corner, i) => {
+		if (i === 0 || i === last) return 0;
+		const before = distance(points[i - 1], corner);
+		// A corner tightens to leave a whole hop's room for a crossing beside it.
+		const beside = hops.at
+			.filter((c) => c.segment === i - 1 || c.segment === i)
+			.map((c) => (c.segment === i ? c.at : before - c.at) - hops.radius);
+		return Math.max(0, Math.min(radius, before / 2, distance(corner, points[i + 1]) / 2, ...beside));
+	});
 	const parts = [`M${points[0].x},${points[0].y}`];
-	for (let i = 1; i < points.length - 1; i++) {
-		const [prev, corner, next] = [points[i - 1], points[i], points[i + 1]];
-		const r = Math.min(radius, distance(prev, corner) / 2, distance(corner, next) / 2);
-		const a = toward(corner, prev, r);
-		const b = toward(corner, next, r);
-		parts.push(`L${a.x},${a.y}`, `Q${corner.x},${corner.y} ${b.x},${b.y}`);
+	for (let segment = 0; segment < last; segment++) {
+		const [from, to] = [points[segment], points[segment + 1]];
+		const length = distance(from, to);
+		// A line's own ends keep a hop's width clear, room for an arrowhead.
+		const clear = (end: number, corner: number) => (end === 0 || end === last ? 2 * hops.radius : corner);
+		const start = clear(segment, corners[segment]);
+		const end = length - clear(segment + 1, corners[segment + 1]);
+		const at = hops.at.filter((c) => c.segment === segment && c.at > start && c.at < end).map((c) => c.at);
+		for (const [a, b] of hopSpans(at, hops.radius, start, end)) {
+			const [p, q] = [toward(from, to, a), toward(from, to, b)];
+			parts.push(`L${round(p.x)},${round(p.y)}`, `A${round((b - a) / 2)},${hops.radius} 0 0 ${bulge(from, to)} ${round(q.x)},${round(q.y)}`);
+		}
+		if (segment + 1 === last) {
+			parts.push(`L${to.x},${to.y}`);
+			continue;
+		}
+		const next = points[segment + 2];
+		const a = toward(to, from, corners[segment + 1]);
+		const b = toward(to, next, corners[segment + 1]);
+		parts.push(`L${a.x},${a.y}`, `Q${to.x},${to.y} ${b.x},${b.y}`);
 	}
-	const last = points[points.length - 1];
-	parts.push(`L${last.x},${last.y}`);
 	return parts.join(" ");
+}
+
+/** The stretches a segment jumps, hops nearer than a radius merged and each cut to fit between `start` and `end`. */
+function hopSpans(at: number[], radius: number, start: number, end: number): [number, number][] {
+	const spans: [number, number][] = [];
+	for (const crossing of at) {
+		const span: [number, number] = [crossing - radius, crossing + radius];
+		const previous = spans[spans.length - 1];
+		if (previous && span[0] - previous[1] < radius) previous[1] = span[1];
+		else spans.push(span);
+	}
+	return spans
+		.map(([a, b]): [number, number] => [Math.max(a, start), Math.min(b, end)])
+		.filter(([a, b]) => b - a >= radius);
+}
+
+/** The arc's sweep flag that bows a hop up, or left on a vertical segment, whichever way the line runs. */
+function bulge(from: Point, to: Point): 0 | 1 {
+	const dx = to.x - from.x;
+	return dx > 1e-9 || (Math.abs(dx) <= 1e-9 && to.y < from.y) ? 1 : 0;
+}
+
+function round(value: number): number {
+	return Math.round(value * 100) / 100;
 }
 
 function distance(a: Point, b: Point): number {
