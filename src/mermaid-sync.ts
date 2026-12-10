@@ -2,6 +2,7 @@
 
 import { type App, TFile } from "obsidian";
 import { parseFlowchart } from "./mermaid-flowchart.ts";
+import { isDotFile, parseDot } from "./dot-graph.ts";
 import { type CanvasData, canonical, isGenerated, layoutFlowchart, mergeCanvas, serialize } from "./mermaid-canvas.ts";
 
 export class CanvasTakenError extends Error {}
@@ -15,7 +16,8 @@ export function canvasPathFor(file: TFile): string {
  * is set. Returns the canvas, or null when there is none to sync.
  */
 export async function syncCanvas(app: App, file: TFile, create: boolean): Promise<TFile | null> {
-	const chart = parseFlowchart(await app.vault.read(file));
+	const source = await app.vault.read(file);
+	const chart = isDotFile(file.extension) ? parseDot(source) : parseFlowchart(source);
 	const fresh = await layoutFlowchart(chart);
 	const path = canvasPathFor(file);
 	const existing = app.vault.getAbstractFileByPath(path);

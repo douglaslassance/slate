@@ -4,7 +4,8 @@ import { fountainEditorExtension, FOUNTAIN_EXTENSION } from "./fountain-editor";
 import { formatFountain, minimalEdit } from "./fountain-format";
 import { fountainReadingProcessor } from "./fountain-reading";
 import { FountainSuggest } from "./fountain-suggest";
-import { MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE, MermaidView } from "./mermaid-view.ts";
+import { DIAGRAM_EXTENSIONS, MERMAID_EXTENSIONS, MERMAID_VIEW_TYPE, MermaidView } from "./mermaid-view.ts";
+import { DOT_EXTENSIONS } from "./dot-graph.ts";
 import { CanvasTakenError, syncCanvas } from "./mermaid-sync.ts";
 import { exportWithNotice } from "./mermaid-export.ts";
 import { NotAFlowchartError } from "./mermaid-flowchart.ts";
@@ -130,7 +131,7 @@ export default class SlatePlugin extends Plugin {
 		});
 	}
 
-	/** Open .mmd and .mermaid files as their diagram, on a canvas that pans and zooms. */
+	/** Open .mmd, .mermaid, .gv and .dot files as their diagram, on a canvas that pans and zooms. */
 	private registerMermaidSupport(): void {
 		this.registerView(
 			MERMAID_VIEW_TYPE,
@@ -142,6 +143,16 @@ export default class SlatePlugin extends Plugin {
 			log("Could not claim Mermaid files, another plugin owns them.", err);
 			new Notice(
 				`Slate: ${this.extensionOwner(MERMAID_EXTENSIONS[0])} already handles .mmd and .mermaid files, so Slate's Mermaid canvas is off. ` +
+					`Turn it off in Settings > Community plugins, then fully quit and reopen Obsidian. Disabling alone does not release the file type.`,
+				20000
+			);
+		}
+		try {
+			this.registerExtensions(DOT_EXTENSIONS, MERMAID_VIEW_TYPE);
+		} catch (err) {
+			log("Could not claim DOT files, another plugin owns them.", err);
+			new Notice(
+				`Slate: ${this.extensionOwner(DOT_EXTENSIONS[0])} already handles .gv and .dot files, so Slate draws no DOT graphs. ` +
 					`Turn it off in Settings > Community plugins, then fully quit and reopen Obsidian. Disabling alone does not release the file type.`,
 				20000
 			);
@@ -162,14 +173,14 @@ export default class SlatePlugin extends Plugin {
 		viewCommand("mermaid-zoom-out", "Zoom out", (view) => view.zoomOut());
 		viewCommand("mermaid-actual-size", "Zoom to actual size", (view) => view.actualSize());
 		viewCommand("mermaid-zoom-to-fit", "Zoom to fit", (view) => view.fit());
-		viewCommand("mermaid-toggle-source", "Toggle Mermaid source", (view) => view.toggleSource());
+		viewCommand("mermaid-toggle-source", "Toggle diagram source", (view) => view.toggleSource());
 		for (const format of ["png", "svg", "pdf"] as const) {
 			this.addCommand({
 				id: `mermaid-export-${format}`,
-				name: `Export Mermaid diagram as ${format.toUpperCase()}`,
+				name: `Export diagram as ${format.toUpperCase()}`,
 				checkCallback: (checking) => {
 					const file = this.app.workspace.getActiveFile();
-					if (!file || !MERMAID_EXTENSIONS.includes(file.extension)) return false;
+					if (!file || !DIAGRAM_EXTENSIONS.includes(file.extension)) return false;
 					if (!checking) void exportWithNotice(this.app, file, format, this.settings.mermaidPngScale);
 					return true;
 				},
@@ -177,7 +188,7 @@ export default class SlatePlugin extends Plugin {
 		}
 		this.registerEvent(
 			this.app.workspace.on("file-menu", (menu, file) => {
-				if (!(file instanceof TFile) || !MERMAID_EXTENSIONS.includes(file.extension)) return;
+				if (!(file instanceof TFile) || !DIAGRAM_EXTENSIONS.includes(file.extension)) return;
 				for (const format of ["png", "svg", "pdf"] as const) {
 					menu.addItem((item) =>
 						item
@@ -192,10 +203,10 @@ export default class SlatePlugin extends Plugin {
 
 		this.addCommand({
 			id: "mermaid-convert-to-canvas",
-			name: "Convert Mermaid diagram to canvas",
+			name: "Convert diagram to canvas",
 			checkCallback: (checking) => {
 				const file = this.app.workspace.getActiveFile();
-				if (!file || !MERMAID_EXTENSIONS.includes(file.extension)) return false;
+				if (!file || !DIAGRAM_EXTENSIONS.includes(file.extension)) return false;
 				if (!checking) void this.convertToCanvas(file);
 				return true;
 			},
@@ -204,7 +215,7 @@ export default class SlatePlugin extends Plugin {
 		this.registerEvent(
 			this.app.vault.on("modify", (file) => {
 				if (!this.settings.syncMermaidCanvas) return;
-				if (file instanceof TFile && MERMAID_EXTENSIONS.includes(file.extension)) this.scheduleCanvasSync(file);
+				if (file instanceof TFile && DIAGRAM_EXTENSIONS.includes(file.extension)) this.scheduleCanvasSync(file);
 			})
 		);
 	}

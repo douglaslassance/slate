@@ -1,0 +1,659 @@
+digraph pipeline {
+    // run_pipeline.py, beside this diagram, makes any file a step here makes, and its docstring says how it reads a node and an arrow
+    rankdir=TB
+    name_design="(character|faction|prop)_\w+"
+    name_graphic="logo_\w+"
+    name_shot="(cover|action|establishing|closeup|scene)_\w+"
+    name_sticker="(move|lineup)_\w+"
+
+    subgraph cluster_sheetproduct {
+        title="Design sheet"
+        text="A character, a faction board or a prop"
+
+        sheettreatment [
+            kind=file
+            title="Treatment identity"
+            path="treatment/{treatment}/treatment.md"
+            text="The treatment's style name and primary color"
+        ]
+        sheetstylemd [
+            kind=file
+            title="Drawing style"
+            path="treatment/style.md"
+            text="The style blocks of its Prompt section"
+        ]
+        sheetassets [
+            kind=file
+            title="Asset description"
+            path="treatment/{treatment}/assets/{design}.md"
+            text="The asset's entry, its key color and whether it floats among its properties"
+        ]
+        sheetprompt [
+            kind=local
+            title="Assemble prompt"
+            tool="pipeline/assemble_prompt.py design"
+            text="A character, a faction or a prop by the image's prefix, on the entry's key color"
+            command="pipeline/assemble_prompt.py treatment/{treatment} design {design} -o {out}"
+        ]
+        sheetcall [
+            kind=file
+            title="Model call"
+            path="treatment/{treatment}/generated/{design}_call.json"
+        ]
+        sheetgen [
+            kind=cloud
+            title="Generate design"
+            tool="openai/gpt-image-2.6/sunburst/text-to-image"
+            text="Paid only when the call differs from the record, otherwise the image fetched again while fal keeps it"
+            command="pipeline/generate.py {call} {image} {record}"
+        ]
+        sheetraw [
+            kind=file
+            title="Generation"
+            path="treatment/{treatment}/generated/{design}.png"
+        ]
+        sheetrecord [
+            kind=file
+            title="Generation record"
+            path="treatment/{treatment}/img/{design}.json"
+            text="The call, its request id and the address of its output, so the sheet traces back to text"
+        ]
+        sheetcut [
+            kind=local
+            title="Cut out"
+            tool="pipeline/cut_out.py"
+            text="Cutout with its cast shadow, a long shadow faded, the figure's edges beside it for the page to center it by"
+            command="pipeline/cut_out.py {image} {out}"
+        ]
+        sheetout [
+            kind=file
+            title="Design sheet"
+            path="treatment/{treatment}/img/{design}_alpha.png"
+            text="The design sheet the booklet, the shots, the stickers and the models use"
+        ]
+        sheetedges [
+            kind=file
+            title="Figure edges"
+            path="treatment/{treatment}/img/{design}_alpha.json"
+        ]
+
+        sheettreatment -> sheetprompt
+        sheetstylemd -> sheetprompt
+        sheetassets -> sheetprompt
+        sheetprompt -> sheetcall [port=out]
+        sheetcall -> sheetgen [port=call]
+        sheetgen -> sheetraw [port=image]
+        sheetgen -> sheetrecord [port=record]
+        sheetraw -> sheetcut [port=image]
+        sheetcut -> sheetout [port=out]
+        sheetcut -> sheetedges
+    }
+
+    subgraph cluster_graphicproduct {
+        title="Graphic"
+        text="The title logo or any other lettering or mark"
+
+        graphictreatment [
+            kind=file
+            title="Primary color"
+            path="treatment/{treatment}/treatment.md"
+            text="The treatment's primary color"
+        ]
+        graphicgraphics [
+            kind=file
+            title="Graphic description"
+            path="treatment/{treatment}/graphics/{graphic}.md"
+            text="The graphic's entry, the words it carries line by line, its key color and its look"
+        ]
+        graphicprompt [
+            kind=local
+            title="Assemble prompt"
+            tool="pipeline/assemble_prompt.py graphic"
+            text="The exact words and their line breaks, then the entry word for word, the key color asked for last"
+            command="pipeline/assemble_prompt.py treatment/{treatment} graphic {graphic} -o {out}"
+        ]
+        graphiccall [
+            kind=file
+            title="Model call"
+            path="treatment/{treatment}/generated/{graphic}_call.json"
+        ]
+        graphicgen [
+            kind=cloud
+            title="Generate graphic"
+            tool="openai/gpt-image-2.6/sunburst/text-to-image"
+            text="Crisp edges and no glow, paid only when the call differs from the record"
+            command="pipeline/generate.py {call} {image} {record}"
+        ]
+        graphicraw [
+            kind=file
+            title="Generation"
+            path="treatment/{treatment}/generated/{graphic}.png"
+        ]
+        graphicrecord [
+            kind=file
+            title="Generation record"
+            path="treatment/{treatment}/img/{graphic}.json"
+        ]
+        graphiccut [
+            kind=local
+            title="Cut out"
+            tool="pipeline/cut_out.py"
+            text="The lettering cut out of its key color, its edges beside it"
+            command="pipeline/cut_out.py {image} {out}"
+        ]
+        graphicout [
+            kind=file
+            title="Graphic"
+            path="treatment/{treatment}/img/{graphic}_alpha.png"
+            text="The graphic, like logo_title, that the layout lays over the cover"
+        ]
+        graphicedges [
+            kind=file
+            title="Figure edges"
+            path="treatment/{treatment}/img/{graphic}_alpha.json"
+        ]
+
+        graphictreatment -> graphicprompt
+        graphicgraphics -> graphicprompt
+        graphicprompt -> graphiccall [port=out]
+        graphiccall -> graphicgen [port=call]
+        graphicgen -> graphicraw [port=image]
+        graphicgen -> graphicrecord [port=record]
+        graphicraw -> graphiccut [port=image]
+        graphiccut -> graphicout [port=out]
+        graphiccut -> graphicedges
+    }
+
+    subgraph cluster_shotproduct {
+        title="Shot"
+        text="An action shot, an establishing shot, a close-up, a scene or a cover"
+
+        shottreatment [
+            kind=file
+            title="Treatment identity"
+            path="treatment/{treatment}/treatment.md"
+            text="The treatment's style name and primary color"
+        ]
+        shotstylemd [
+            kind=file
+            title="Drawing style"
+            path="treatment/style.md"
+            text="The style blocks of its Prompt section"
+        ]
+        shotshots [
+            kind=file
+            title="Shot description"
+            path="treatment/{treatment}/shots/{shot}.md"
+            text="The shot's entry, its type, whether it is square and the designs it links to"
+        ]
+        shotassets [
+            kind=file
+            title="Linked designs"
+            path="treatment/{treatment}/assets"
+            text="The linked designs' entries, their names and where their sheets are"
+        ]
+        shotprompt [
+            kind=local
+            title="Assemble prompt"
+            tool="pipeline/assemble_prompt.py shot"
+            text="The designs named in order, the camera of the shot's type, then the entry"
+            command="pipeline/assemble_prompt.py treatment/{treatment} shot {shot} -o {out}"
+        ]
+        shotcall [
+            kind=file
+            title="Model call"
+            path="treatment/{treatment}/generated/{shot}_call.json"
+        ]
+        shotgen [
+            kind=cloud
+            title="Generate shot"
+            tool="openai/gpt-image-2.6/sunburst/edit"
+            text="The linked sheets uploaded and passed in order, paid only when the call differs from the record"
+            command="pipeline/generate.py {call} {image} {record}"
+        ]
+        shotout [
+            kind=file
+            title="Shot"
+            path="treatment/{treatment}/img/{shot}.png"
+            text="The shot, opaque, 2.39:1 or square"
+        ]
+        shotrecord [
+            kind=file
+            title="Generation record"
+            path="treatment/{treatment}/img/{shot}.json"
+        ]
+
+        shottreatment -> shotprompt
+        shotstylemd -> shotprompt
+        shotshots -> shotprompt
+        shotassets -> shotprompt
+        shotprompt -> shotcall [port=out]
+        shotcall -> shotgen [port=call]
+        shotgen -> shotout [port=image]
+        shotgen -> shotrecord [port=record]
+    }
+
+    subgraph cluster_stickerproduct {
+        title="Sticker"
+        text="A move or a lineup, cut out to lay on a page"
+
+        stickertreatment [
+            kind=file
+            title="Treatment identity"
+            path="treatment/{treatment}/treatment.md"
+            text="The treatment's style name and primary color"
+        ]
+        stickerstylemd [
+            kind=file
+            title="Drawing style"
+            path="treatment/style.md"
+            text="The style blocks of its Prompt section"
+        ]
+        stickerstickers [
+            kind=file
+            title="Sticker description"
+            path="treatment/{treatment}/stickers/{sticker}.md"
+            text="The sticker's entry, a move or a lineup, its key color and the designs it links to"
+        ]
+        stickerassets [
+            kind=file
+            title="Linked designs"
+            path="treatment/{treatment}/assets"
+            text="The linked designs' entries, their names and where their sheets are"
+        ]
+        stickerprompt [
+            kind=local
+            title="Assemble prompt"
+            tool="pipeline/assemble_prompt.py sticker"
+            text="A move in profile or a lineup on one floor, on the entry's key color"
+            command="pipeline/assemble_prompt.py treatment/{treatment} sticker {sticker} -o {out}"
+        ]
+        stickercall [
+            kind=file
+            title="Model call"
+            path="treatment/{treatment}/generated/{sticker}_call.json"
+        ]
+        stickergen [
+            kind=cloud
+            title="Generate sticker"
+            tool="openai/gpt-image-2.6/sunburst/edit"
+            text="The linked sheets uploaded and passed in order, paid only when the call differs from the record"
+            command="pipeline/generate.py {call} {image} {record}"
+        ]
+        stickerraw [
+            kind=file
+            title="Generation"
+            path="treatment/{treatment}/generated/{sticker}.png"
+        ]
+        stickerrecord [
+            kind=file
+            title="Generation record"
+            path="treatment/{treatment}/img/{sticker}.json"
+        ]
+        stickercut [
+            kind=local
+            title="Cut out"
+            tool="pipeline/cut_out.py"
+            text="Cutout with its cast shadow, its edges beside it"
+            command="pipeline/cut_out.py {image} {out}"
+        ]
+        stickerout [
+            kind=file
+            title="Sticker"
+            path="treatment/{treatment}/img/{sticker}_alpha.png"
+            text="The sticker, like move_ulrich"
+        ]
+        stickeredges [
+            kind=file
+            title="Figure edges"
+            path="treatment/{treatment}/img/{sticker}_alpha.json"
+        ]
+
+        stickertreatment -> stickerprompt
+        stickerstylemd -> stickerprompt
+        stickerstickers -> stickerprompt
+        stickerassets -> stickerprompt
+        stickerprompt -> stickercall [port=out]
+        stickercall -> stickergen [port=call]
+        stickergen -> stickerraw [port=image]
+        stickergen -> stickerrecord [port=record]
+        stickerraw -> stickercut [port=image]
+        stickercut -> stickerout [port=out]
+        stickercut -> stickeredges
+    }
+
+    subgraph cluster_bookletproduct {
+        title="Booklet"
+
+        typfile [
+            kind=file
+            title="Booklet pages"
+            path="treatment/{treatment}/booklet.typ"
+            text="The booklet's pages"
+        ]
+        stylefile [
+            kind=file
+            title="Page style"
+            path="treatment/{treatment}/style.typ"
+            text="Chaos Erased's and Restore Point's page style"
+        ]
+        fonts [
+            kind=file
+            title="Typefaces"
+            path="treatment/{treatment}/fonts"
+            text="The booklet's typefaces"
+        ]
+        sticker [
+            kind=file
+            title="Studio icon"
+            path="treatment/img/playsthetic_dancer_sticker_3x.png"
+            text="The studio icon on the spine and the back cover"
+        ]
+        qr [
+            kind=local
+            title="Make QR code"
+            tool="pipeline/make_qr_code.py"
+            command="pipeline/make_qr_code.py treatment/img/qr_playsthetic.svg"
+        ]
+        qrsvg [
+            kind=file
+            title="QR code"
+            path="treatment/img/qr_playsthetic.svg"
+            text="The back covers' QR code to the studio's site"
+        ]
+        typ [
+            kind=local
+            title="Build booklet"
+            tool="typst compile"
+            text="Every crop, resize and frame done there"
+            command="typst compile --root treatment --font-path treatment/{treatment}/fonts treatment/{treatment}/booklet.typ treatment/{treatment}/build/booklet.pdf"
+        ]
+        bookletout [
+            kind=file
+            title="Booklet"
+            path="treatment/{treatment}/build/booklet.pdf"
+            text="The finished booklet, ignored by git"
+        ]
+
+        typfile -> typ
+        stylefile -> typ
+        fonts -> typ
+        sticker -> typ
+        qr -> qrsvg
+        qrsvg -> typ
+        typ -> bookletout
+    }
+
+    subgraph cluster_modelproduct {
+        title="Rigged 3D model"
+        text="Every file until the model in assets/{folder}/generated, ignored by git"
+
+        modelassets [
+            kind=file
+            title="Asset description"
+            path="treatment/{treatment}/assets/{design}.md"
+            text="The entry, its models property holding each model's redraw text, height, mask prompts and accessories"
+        ]
+        modelsheet [
+            kind=file
+            title="Design sheet"
+            path="treatment/{treatment}/img/{design}_alpha.png"
+            text="The 3/4 sheet or the faction board the model is made from"
+        ]
+        modelprompt [
+            kind=local
+            title="Assemble model calls"
+            tool="pipeline/assemble_prompt.py model"
+            text="The redraw's prompt, the mesh and rig settings and the mask prompts, from the model's entry"
+            command="pipeline/assemble_prompt.py treatment/{treatment} model {design} --model {asset} -o {out}"
+        ]
+        modelcall [
+            kind=file
+            title="Model calls"
+            path="assets/{folder}/generated/{asset}_calls.json"
+        ]
+        modelrecord [
+            kind=file
+            title="Model record"
+            path="assets/{folder}/{asset}_model.json"
+            text="Every call the model took, its request id and output, which trace the model back to text"
+        ]
+        redraw [
+            kind=cloud
+            title="Redraw front view"
+            tool="openai/gpt-image-2.6/sunburst/edit"
+            text="A front view albedo, quality high, 1024x1536, or a three quarter view at 1536x1024 for a four-legged model, background transparent, the sheet as image 1"
+            command="pipeline/generate.py {call} {out} {record} --part redraw --upload {sheet}"
+        ]
+        redrawpng [
+            kind=file
+            title="Front view"
+            path="assets/{folder}/generated/{asset}_redraw.png"
+        ]
+        meshy [
+            kind=cloud
+            title="Build mesh"
+            tool="meshy/v7.1/image-to-3d"
+            text="pose_mode empty to keep the redraw's pose, enable_pbr on for its normal map"
+            command="pipeline/generate.py {call} {out} {record} --part mesh --upload {redraw}"
+        ]
+        meshglb [
+            kind=file
+            title="Mesh"
+            path="assets/{folder}/generated/{asset}_mesh.glb"
+        ]
+        meshyrig [
+            kind=cloud
+            title="Rig mesh"
+            tool="pipeline/rig_mesh.py"
+            text="meshy/rigging with include_fingers on at the character's height, or for a four-legged model, which Meshy refuses, rigorous skeleton's bones fitted to the mesh"
+            command="pipeline/rig_mesh.py {call} {mesh} {out} {record}"
+        ]
+        meshyglb [
+            kind=file
+            title="First rig"
+            path="assets/{folder}/generated/{asset}_meshy.glb"
+        ]
+        figuremask [
+            kind=cloud
+            title="Mask figure"
+            tool="fal-ai/sam-3/image"
+            text="The figure on a board sheet, by the prompt its entry gives"
+            command="pipeline/generate.py {call} assets/{folder}/generated/{asset}_mask_{}.png {record} --part figure --upload {sheet}"
+        ]
+        sheetmask [
+            kind=file
+            title="Figure mask"
+            path="assets/{folder}/generated/{asset}_mask_sheet.png"
+        ]
+        masks [
+            kind=cloud
+            title="Mask finishes"
+            tool="fal-ai/sam-3/image"
+            text="Each metal, gloss and glass part the entry names on the redraw, merged into one mask per finish"
+            command="pipeline/generate.py {call} assets/{folder}/generated/{asset}_mask_{}.png {record} --part finishes --upload {redraw}"
+        ]
+        finishmasks [
+            kind=file
+            title="Finish masks"
+            path="assets/{folder}/generated/{asset}_mask_{finish,metal|gloss|glass}.png"
+        ]
+        modelviews [
+            kind=local
+            title="Render views"
+            tool="rigorous views"
+            text="The first rig at rest from the front, the back and both sides in one image"
+            command="rigorous views {rig} -o {out}"
+        ]
+        viewspng [
+            kind=file
+            title="Model views"
+            path="assets/{folder}/generated/{asset}_views.png"
+            text="Each view's camera in the .json beside it"
+        ]
+        accessorymask [
+            kind=cloud
+            title="Mask accessories"
+            tool="fal-ai/sam-3/image"
+            text="Each accessory the entry names on the views, its masks scoring 0.6 or more merged into one"
+            command="pipeline/generate.py {call} assets/{folder}/generated/{asset}_accessory_{}.png {record} --part accessories --upload {views}"
+        ]
+        accessorymasks [
+            kind=file
+            title="Accessory masks"
+            path="assets/{folder}/generated/{asset}_accessory_{accessory,(rigid|removable|loose)_[a-z_]+}.png"
+        ]
+        texpass [
+            kind=local
+            title="Match colors and finishes"
+            tool="pipeline/match_colors_and_finishes.py"
+            text="Colors toward the redraw and the sheet through the view of the model that lines up with the redraw, the front or a three quarter one, the masks' finishes baked, a preview to judge against the sheet"
+            command="pipeline/match_colors_and_finishes.py {rig} {redraw} {sheet} {mask} {model} {preview} {finish}={finishes}"
+        ]
+        preview [
+            kind=file
+            title="Texture preview"
+            path="assets/{folder}/generated/{asset}_texture_preview.png"
+        ]
+        matched [
+            kind=file
+            title="Matched rig"
+            path="assets/{folder}/generated/{asset}_matched.glb"
+        ]
+        rigproject [
+            kind=file
+            title="Rig project"
+            path="assets/.rigorous.toml"
+            text="The bones the spec prunes and the twist, blend and palm bones the project adds"
+        ]
+        conform [
+            kind=local
+            title="Conform skeleton"
+            tool="rigorous conform"
+            text="Spec names, joints fitted to the mesh on two legs and the project's bones added, then the skeleton linted"
+            command="rigorous conform {rig} --fit --naming --hierarchy --interpolation --orientation -o {out}"
+        ]
+        conformed [
+            kind=file
+            title="Full skeleton"
+            path="assets/{folder}/generated/{asset}_conformed.glb"
+        ]
+        proxyskin [
+            kind=local
+            title="Skin mesh"
+            tool="rigorous skin"
+            text="The mesh densified, accessories labeled from their masks, the mesh weighted by bone heat, then the weights linted"
+            command="rigorous skin {rig} --densify --views {views} --accessory={accessory}={accessories} -o {out}"
+        ]
+        modelout [
+            kind=file
+            title="Rigged model"
+            path="assets/{folder}/{asset}_model.glb"
+            text="The model the game loads, which its record traces back to text"
+        ]
+
+        modelassets -> modelprompt
+        modelprompt -> modelcall [port=out]
+        modelcall -> redraw [port=call]
+        modelcall -> meshy [port=call]
+        modelcall -> meshyrig [port=call]
+        modelcall -> figuremask [port=call]
+        modelcall -> masks [port=call]
+        modelcall -> accessorymask [port=call]
+        modelsheet -> redraw [port=sheet]
+        modelsheet -> figuremask [port=sheet]
+        redraw -> redrawpng [port=out]
+        redrawpng -> meshy [port=redraw]
+        redrawpng -> masks [port=redraw]
+        meshy -> meshglb [port=out]
+        meshglb -> meshyrig [port=mesh]
+        meshyrig -> meshyglb [port=out]
+        figuremask -> sheetmask
+        masks -> finishmasks
+        meshyglb -> modelviews [port=rig]
+        modelviews -> viewspng [port=out]
+        viewspng -> accessorymask [port=views]
+        accessorymask -> accessorymasks
+        redraw -> modelrecord [port=record]
+        meshy -> modelrecord [port=record]
+        meshyrig -> modelrecord [port=record]
+        figuremask -> modelrecord [port=record]
+        masks -> modelrecord [port=record]
+        accessorymask -> modelrecord [port=record]
+        meshyglb -> texpass [port=rig]
+        redrawpng -> texpass [port=redraw]
+        modelsheet -> texpass [port=sheet]
+        sheetmask -> texpass [port=mask]
+        finishmasks -> texpass [port=finishes]
+        texpass -> matched [port=model]
+        texpass -> preview [port=preview]
+        matched -> conform [port=rig]
+        conform -> conformed [port=out]
+        rigproject -> conform
+        conformed -> proxyskin [port=rig]
+        viewspng -> proxyskin [port=views]
+        accessorymasks -> proxyskin [port=accessories]
+        proxyskin -> modelout [port=out]
+    }
+
+    subgraph cluster_animproduct {
+        title="Animation clips"
+
+        animtemplate [
+            kind=file
+            title="Animation template"
+            path="assets/ulrich/ulrich_anim.rigorous"
+            text="Ulrich's clips, which every new character starts with"
+        ]
+        createanim [
+            kind=local
+            title="Create animation file"
+            tool="rigorous import"
+            text="Only when the character has none yet. The template pointed at the model and scaled to its height"
+            command="cp {template} {document} &&
+                rigorous import {document} {model} --only model"
+        ]
+        animfile [
+            kind=file
+            title="Animation file"
+            path="assets/{folder}/{asset}_anim.rigorous"
+            text="Each clip's keys on the controls, naming the model rather than holding it"
+        ]
+        exportchar [
+            kind=local
+            title="Export character with clips"
+            tool="rigorous export"
+            text="The model with each clip baked onto its joints"
+            command="rigorous export {document} -o {out}"
+        ]
+        animout [
+            kind=file
+            title="Character with clips"
+            path="assets/{folder}/{asset}_anim.glb"
+            text="The character and its clips"
+        ]
+
+        animtemplate -> createanim [port=template, style=dotted]
+        createanim -> animfile [port=document]
+        animfile -> exportchar [port=document]
+        exportchar -> animout [port=out]
+    }
+
+    game [
+        kind=file
+        title="Game character list"
+        path="src/content/characters.rs"
+        text="Where Punch, the Bevy game, loads each character's clips"
+    ]
+
+    sheetout -> modelsheet [style=dotted]
+    modelout -> createanim [port=model, style=dotted]
+    modelout -> exportchar
+    animout -> game
+    sheetout -> shotgen [style=dotted, label="the sheets a shot links"]
+    sheetout -> stickergen [style=dotted, label="the sheets a sticker links"]
+    sheetout -> typ [style=dotted]
+    graphicout -> typ [style=dotted]
+    stickerout -> typ [style=dotted]
+    shotout -> typ [style=dotted]
+}

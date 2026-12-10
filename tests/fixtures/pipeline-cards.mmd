@@ -1,0 +1,558 @@
+flowchart TD
+    %% run_pipeline.py, beside this diagram, makes any file a step here makes, and its docstring says how it reads a node and an arrow
+    %% {design} (character|faction|prop)_\w+
+    %% {graphic} logo_\w+
+    %% {shot} (cover|action|establishing|closeup|scene)_\w+
+    %% {sticker} (move|lineup)_\w+
+    subgraph sheetproduct["`### Design sheet
+    A character, a faction board or a prop`"]
+        sheettreatment["`### 📄 Treatment identity
+        `treatment/{treatment}/treatment.md`
+
+        ---
+        The treatment's style name and primary color`"]
+        sheetstylemd["`### 📄 Drawing style
+        `treatment/style.md`
+
+        ---
+        The style blocks of its Prompt section`"]
+        sheetassets["`### 📄 Asset description
+        `treatment/{treatment}/assets/{design}.md`
+
+        ---
+        The asset's entry, its key color and whether it floats among its properties`"]
+        sheetprompt["`### 💻 Assemble prompt
+        `pipeline/assemble_prompt.py design`
+
+        ---
+        A character, a faction or a prop by the image's prefix, on the entry's key color
+        ```bash
+        pipeline/assemble_prompt.py treatment/{treatment} design {design} -o {out}
+        ```
+        `"]
+        sheetcall["`### 📄 Model call
+        `treatment/{treatment}/generated/{design}_call.json``"]
+        sheetgen["`### ☁️ Generate design
+        `openai/gpt-image-2.6/sunburst/text-to-image`
+
+        ---
+        Paid only when the call differs from the record, otherwise the image fetched again while fal keeps it
+        ```bash
+        pipeline/generate.py {call} {image} {record}
+        ```
+        `"]
+        sheetraw["`### 📄 Generation
+        `treatment/{treatment}/generated/{design}.png``"]
+        sheetrecord["`### 📄 Generation record
+        `treatment/{treatment}/img/{design}.json`
+
+        ---
+        The call, its request id and the address of its output, so the sheet traces back to text`"]
+        sheetcut["`### 💻 Cut out
+        `pipeline/cut_out.py`
+
+        ---
+        Cutout with its cast shadow, a long shadow faded, the figure's edges beside it for the page to center it by
+        ```bash
+        pipeline/cut_out.py {image} {out}
+        ```
+        `"]
+        sheetout["`### 📄 Design sheet
+        `treatment/{treatment}/img/{design}_alpha.png`
+
+        ---
+        The design sheet the booklet, the shots, the stickers and the models use`"]
+        sheetedges["`### 📄 Figure edges
+        `treatment/{treatment}/img/{design}_alpha.json``"]
+        sheettreatment & sheetstylemd & sheetassets --> sheetprompt
+        sheetprompt -->|out| sheetcall
+        sheetcall -->|call| sheetgen
+        sheetgen -->|image| sheetraw
+        sheetgen -->|record| sheetrecord
+        sheetraw -->|image| sheetcut
+        sheetcut -->|out| sheetout
+        sheetcut --> sheetedges
+    end
+
+    subgraph graphicproduct["`### Graphic
+    The title logo or any other lettering or mark`"]
+        graphictreatment["`### 📄 Primary color
+        `treatment/{treatment}/treatment.md`
+
+        ---
+        The treatment's primary color`"]
+        graphicgraphics["`### 📄 Graphic description
+        `treatment/{treatment}/graphics/{graphic}.md`
+
+        ---
+        The graphic's entry, the words it carries line by line, its key color and its look`"]
+        graphicprompt["`### 💻 Assemble prompt
+        `pipeline/assemble_prompt.py graphic`
+
+        ---
+        The exact words and their line breaks, then the entry word for word, the key color asked for last
+        ```bash
+        pipeline/assemble_prompt.py treatment/{treatment} graphic {graphic} -o {out}
+        ```
+        `"]
+        graphiccall["`### 📄 Model call
+        `treatment/{treatment}/generated/{graphic}_call.json``"]
+        graphicgen["`### ☁️ Generate graphic
+        `openai/gpt-image-2.6/sunburst/text-to-image`
+
+        ---
+        Crisp edges and no glow, paid only when the call differs from the record
+        ```bash
+        pipeline/generate.py {call} {image} {record}
+        ```
+        `"]
+        graphicraw["`### 📄 Generation
+        `treatment/{treatment}/generated/{graphic}.png``"]
+        graphicrecord["`### 📄 Generation record
+        `treatment/{treatment}/img/{graphic}.json``"]
+        graphiccut["`### 💻 Cut out
+        `pipeline/cut_out.py`
+
+        ---
+        The lettering cut out of its key color, its edges beside it
+        ```bash
+        pipeline/cut_out.py {image} {out}
+        ```
+        `"]
+        graphicout["`### 📄 Graphic
+        `treatment/{treatment}/img/{graphic}_alpha.png`
+
+        ---
+        The graphic, like logo_title, that the layout lays over the cover`"]
+        graphicedges["`### 📄 Figure edges
+        `treatment/{treatment}/img/{graphic}_alpha.json``"]
+        graphictreatment & graphicgraphics --> graphicprompt
+        graphicprompt -->|out| graphiccall
+        graphiccall -->|call| graphicgen
+        graphicgen -->|image| graphicraw
+        graphicgen -->|record| graphicrecord
+        graphicraw -->|image| graphiccut
+        graphiccut -->|out| graphicout
+        graphiccut --> graphicedges
+    end
+
+    subgraph shotproduct["`### Shot
+    An action shot, an establishing shot, a close-up, a scene or a cover`"]
+        shottreatment["`### 📄 Treatment identity
+        `treatment/{treatment}/treatment.md`
+
+        ---
+        The treatment's style name and primary color`"]
+        shotstylemd["`### 📄 Drawing style
+        `treatment/style.md`
+
+        ---
+        The style blocks of its Prompt section`"]
+        shotshots["`### 📄 Shot description
+        `treatment/{treatment}/shots/{shot}.md`
+
+        ---
+        The shot's entry, its type, whether it is square and the designs it links to`"]
+        shotassets["`### 📄 Linked designs
+        `treatment/{treatment}/assets`
+
+        ---
+        The linked designs' entries, their names and where their sheets are`"]
+        shotprompt["`### 💻 Assemble prompt
+        `pipeline/assemble_prompt.py shot`
+
+        ---
+        The designs named in order, the camera of the shot's type, then the entry
+        ```bash
+        pipeline/assemble_prompt.py treatment/{treatment} shot {shot} -o {out}
+        ```
+        `"]
+        shotcall["`### 📄 Model call
+        `treatment/{treatment}/generated/{shot}_call.json``"]
+        shotgen["`### ☁️ Generate shot
+        `openai/gpt-image-2.6/sunburst/edit`
+
+        ---
+        The linked sheets uploaded and passed in order, paid only when the call differs from the record
+        ```bash
+        pipeline/generate.py {call} {image} {record}
+        ```
+        `"]
+        shotout["`### 📄 Shot
+        `treatment/{treatment}/img/{shot}.png`
+
+        ---
+        The shot, opaque, 2.39:1 or square`"]
+        shotrecord["`### 📄 Generation record
+        `treatment/{treatment}/img/{shot}.json``"]
+        shottreatment & shotstylemd & shotshots & shotassets --> shotprompt
+        shotprompt -->|out| shotcall
+        shotcall -->|call| shotgen
+        shotgen -->|image| shotout
+        shotgen -->|record| shotrecord
+    end
+
+    subgraph stickerproduct["`### Sticker
+    A move or a lineup, cut out to lay on a page`"]
+        stickertreatment["`### 📄 Treatment identity
+        `treatment/{treatment}/treatment.md`
+
+        ---
+        The treatment's style name and primary color`"]
+        stickerstylemd["`### 📄 Drawing style
+        `treatment/style.md`
+
+        ---
+        The style blocks of its Prompt section`"]
+        stickerstickers["`### 📄 Sticker description
+        `treatment/{treatment}/stickers/{sticker}.md`
+
+        ---
+        The sticker's entry, a move or a lineup, its key color and the designs it links to`"]
+        stickerassets["`### 📄 Linked designs
+        `treatment/{treatment}/assets`
+
+        ---
+        The linked designs' entries, their names and where their sheets are`"]
+        stickerprompt["`### 💻 Assemble prompt
+        `pipeline/assemble_prompt.py sticker`
+
+        ---
+        A move in profile or a lineup on one floor, on the entry's key color
+        ```bash
+        pipeline/assemble_prompt.py treatment/{treatment} sticker {sticker} -o {out}
+        ```
+        `"]
+        stickercall["`### 📄 Model call
+        `treatment/{treatment}/generated/{sticker}_call.json``"]
+        stickergen["`### ☁️ Generate sticker
+        `openai/gpt-image-2.6/sunburst/edit`
+
+        ---
+        The linked sheets uploaded and passed in order, paid only when the call differs from the record
+        ```bash
+        pipeline/generate.py {call} {image} {record}
+        ```
+        `"]
+        stickerraw["`### 📄 Generation
+        `treatment/{treatment}/generated/{sticker}.png``"]
+        stickerrecord["`### 📄 Generation record
+        `treatment/{treatment}/img/{sticker}.json``"]
+        stickercut["`### 💻 Cut out
+        `pipeline/cut_out.py`
+
+        ---
+        Cutout with its cast shadow, its edges beside it
+        ```bash
+        pipeline/cut_out.py {image} {out}
+        ```
+        `"]
+        stickerout["`### 📄 Sticker
+        `treatment/{treatment}/img/{sticker}_alpha.png`
+
+        ---
+        The sticker, like move_ulrich`"]
+        stickeredges["`### 📄 Figure edges
+        `treatment/{treatment}/img/{sticker}_alpha.json``"]
+        stickertreatment & stickerstylemd & stickerstickers & stickerassets --> stickerprompt
+        stickerprompt -->|out| stickercall
+        stickercall -->|call| stickergen
+        stickergen -->|image| stickerraw
+        stickergen -->|record| stickerrecord
+        stickerraw -->|image| stickercut
+        stickercut -->|out| stickerout
+        stickercut --> stickeredges
+    end
+
+    subgraph bookletproduct["`### Booklet`"]
+        typfile["`### 📄 Booklet pages
+        `treatment/{treatment}/booklet.typ`
+
+        ---
+        The booklet's pages`"]
+        stylefile["`### 📄 Page style
+        `treatment/{treatment}/style.typ`
+
+        ---
+        Chaos Erased's and Restore Point's page style`"]
+        fonts["`### 📄 Typefaces
+        `treatment/{treatment}/fonts`
+
+        ---
+        The booklet's typefaces`"]
+        sticker["`### 📄 Studio icon
+        `treatment/img/playsthetic_dancer_sticker_3x.png`
+
+        ---
+        The studio icon on the spine and the back cover`"]
+        qr["`### 💻 Make QR code
+        `pipeline/make_qr_code.py`
+
+        ---
+        ```bash
+        pipeline/make_qr_code.py treatment/img/qr_playsthetic.svg
+        ```
+        `"]
+        qrsvg["`### 📄 QR code
+        `treatment/img/qr_playsthetic.svg`
+
+        ---
+        The back covers' QR code to the studio's site`"]
+        typ["`### 💻 Build booklet
+        `typst compile`
+
+        ---
+        Every crop, resize and frame done there
+        ```bash
+        typst compile --root treatment --font-path treatment/{treatment}/fonts treatment/{treatment}/booklet.typ treatment/{treatment}/build/booklet.pdf
+        ```
+        `"]
+        bookletout["`### 📄 Booklet
+        `treatment/{treatment}/build/booklet.pdf`
+
+        ---
+        The finished booklet, ignored by git`"]
+        typfile --> typ
+        stylefile --> typ
+        fonts --> typ
+        sticker --> typ
+        qr --> qrsvg --> typ
+        typ --> bookletout
+    end
+
+    subgraph modelproduct["`### Rigged 3D model
+    Every file until the model in assets/{folder}/generated, ignored by git`"]
+        modelassets["`### 📄 Asset description
+        `treatment/{treatment}/assets/{design}.md`
+
+        ---
+        The entry, its models property holding each model's redraw text, height, mask prompts and accessories`"]
+        modelsheet["`### 📄 Design sheet
+        `treatment/{treatment}/img/{design}_alpha.png`
+
+        ---
+        The 3/4 sheet or the faction board the model is made from`"]
+        modelprompt["`### 💻 Assemble model calls
+        `pipeline/assemble_prompt.py model`
+
+        ---
+        The redraw's prompt, the mesh and rig settings and the mask prompts, from the model's entry
+        ```bash
+        pipeline/assemble_prompt.py treatment/{treatment} model {design} --model {asset} -o {out}
+        ```
+        `"]
+        modelcall["`### 📄 Model calls
+        `assets/{folder}/generated/{asset}_calls.json``"]
+        modelrecord["`### 📄 Model record
+        `assets/{folder}/{asset}_model.json`
+
+        ---
+        Every call the model took, its request id and output, which trace the model back to text`"]
+        redraw["`### ☁️ Redraw front view
+        `openai/gpt-image-2.6/sunburst/edit`
+
+        ---
+        A front view albedo, quality high, 1024x1536, or a three quarter view at 1536x1024 for a four-legged model, background transparent, the sheet as image 1
+        ```bash
+        pipeline/generate.py {call} {out} {record} --part redraw --upload {sheet}
+        ```
+        `"]
+        redrawpng["`### 📄 Front view
+        `assets/{folder}/generated/{asset}_redraw.png``"]
+        meshy["`### ☁️ Build mesh
+        `meshy/v7.1/image-to-3d`
+
+        ---
+        pose_mode empty to keep the redraw's pose, enable_pbr on for its normal map
+        ```bash
+        pipeline/generate.py {call} {out} {record} --part mesh --upload {redraw}
+        ```
+        `"]
+        meshglb["`### 📄 Mesh
+        `assets/{folder}/generated/{asset}_mesh.glb``"]
+        meshyrig["`### ☁️ Rig mesh
+        `pipeline/rig_mesh.py`
+
+        ---
+        meshy/rigging with include_fingers on at the character's height, or for a four-legged model, which Meshy refuses, rigorous skeleton's bones fitted to the mesh
+        ```bash
+        pipeline/rig_mesh.py {call} {mesh} {out} {record}
+        ```
+        `"]
+        meshyglb["`### 📄 First rig
+        `assets/{folder}/generated/{asset}_meshy.glb``"]
+        figuremask["`### ☁️ Mask figure
+        `fal-ai/sam-3/image`
+
+        ---
+        The figure on a board sheet, by the prompt its entry gives
+        ```bash
+        pipeline/generate.py {call} assets/{folder}/generated/{asset}_mask_{}.png {record} --part figure --upload {sheet}
+        ```
+        `"]
+        sheetmask["`### 📄 Figure mask
+        `assets/{folder}/generated/{asset}_mask_sheet.png``"]
+        masks["`### ☁️ Mask finishes
+        `fal-ai/sam-3/image`
+
+        ---
+        Each metal, gloss and glass part the entry names on the redraw, merged into one mask per finish
+        ```bash
+        pipeline/generate.py {call} assets/{folder}/generated/{asset}_mask_{}.png {record} --part finishes --upload {redraw}
+        ```
+        `"]
+        finishmasks["`### 📄 Finish masks
+        `assets/{folder}/generated/{asset}_mask_{finish,metal|gloss|glass}.png``"]
+        modelviews["`### 💻 Render views
+        `rigorous views`
+
+        ---
+        The first rig at rest from the front, the back and both sides in one image
+        ```bash
+        rigorous views {rig} -o {out}
+        ```
+        `"]
+        viewspng["`### 📄 Model views
+        `assets/{folder}/generated/{asset}_views.png`
+
+        ---
+        Each view's camera in the .json beside it`"]
+        accessorymask["`### ☁️ Mask accessories
+        `fal-ai/sam-3/image`
+
+        ---
+        Each accessory the entry names on the views, its masks scoring 0.6 or more merged into one
+        ```bash
+        pipeline/generate.py {call} assets/{folder}/generated/{asset}_accessory_{}.png {record} --part accessories --upload {views}
+        ```
+        `"]
+        accessorymasks["`### 📄 Accessory masks
+        `assets/{folder}/generated/{asset}_accessory_{accessory,(rigid|removable|loose)_[a-z_]+}.png``"]
+        texpass["`### 💻 Match colors and finishes
+        `pipeline/match_colors_and_finishes.py`
+
+        ---
+        Colors toward the redraw and the sheet through the view of the model that lines up with the redraw, the front or a three quarter one, the masks' finishes baked, a preview to judge against the sheet
+        ```bash
+        pipeline/match_colors_and_finishes.py {rig} {redraw} {sheet} {mask} {model} {preview} {finish}={finishes}
+        ```
+        `"]
+        preview["`### 📄 Texture preview
+        `assets/{folder}/generated/{asset}_texture_preview.png``"]
+        matched["`### 📄 Matched rig
+        `assets/{folder}/generated/{asset}_matched.glb``"]
+        rigproject["`### 📄 Rig project
+        `assets/.rigorous.toml`
+
+        ---
+        The bones the spec prunes and the twist, blend and palm bones the project adds`"]
+        conform["`### 💻 Conform skeleton
+        `rigorous conform`
+
+        ---
+        Spec names, joints fitted to the mesh on two legs and the project's bones added, then the skeleton linted
+        ```bash
+        rigorous conform {rig} --fit --naming --hierarchy --interpolation --orientation -o {out}
+        ```
+        `"]
+        conformed["`### 📄 Full skeleton
+        `assets/{folder}/generated/{asset}_conformed.glb``"]
+        proxyskin["`### 💻 Skin mesh
+        `rigorous skin`
+
+        ---
+        The mesh densified, accessories labeled from their masks, the mesh weighted by bone heat, then the weights linted
+        ```bash
+        rigorous skin {rig} --densify --views {views} --accessory={accessory}={accessories} -o {out}
+        ```
+        `"]
+        modelout["`### 📄 Rigged model
+        `assets/{folder}/{asset}_model.glb`
+
+        ---
+        The model the game loads, which its record traces back to text`"]
+        modelassets --> modelprompt -->|out| modelcall
+        modelcall -->|call| redraw & meshy & meshyrig & figuremask & masks & accessorymask
+        modelsheet -->|sheet| redraw & figuremask
+        redraw -->|out| redrawpng
+        redrawpng -->|redraw| meshy & masks
+        meshy -->|out| meshglb -->|mesh| meshyrig -->|out| meshyglb
+        figuremask --> sheetmask
+        masks --> finishmasks
+        meshyglb -->|rig| modelviews -->|out| viewspng
+        viewspng -->|views| accessorymask --> accessorymasks
+        redraw & meshy & meshyrig & figuremask & masks & accessorymask -->|record| modelrecord
+        meshyglb -->|rig| texpass
+        redrawpng -->|redraw| texpass
+        modelsheet -->|sheet| texpass
+        sheetmask -->|mask| texpass
+        finishmasks -->|finishes| texpass
+        texpass -->|model| matched
+        texpass -->|preview| preview
+        matched -->|rig| conform -->|out| conformed
+        rigproject --> conform
+        conformed -->|rig| proxyskin
+        viewspng -->|views| proxyskin
+        accessorymasks -->|accessories| proxyskin
+        proxyskin -->|out| modelout
+    end
+
+    subgraph animproduct["`### Animation clips`"]
+        animtemplate["`### 📄 Animation template
+        `assets/ulrich/ulrich_anim.rigorous`
+
+        ---
+        Ulrich's clips, which every new character starts with`"]
+        createanim["`### 💻 Create animation file
+        `rigorous import`
+
+        ---
+        Only when the character has none yet. The template pointed at the model and scaled to its height
+        ```bash
+        cp {template} {document} &&
+        rigorous import {document} {model} --only model
+        ```
+        `"]
+        animfile["`### 📄 Animation file
+        `assets/{folder}/{asset}_anim.rigorous`
+
+        ---
+        Each clip's keys on the controls, naming the model rather than holding it`"]
+        exportchar["`### 💻 Export character with clips
+        `rigorous export`
+
+        ---
+        The model with each clip baked onto its joints
+        ```bash
+        rigorous export {document} -o {out}
+        ```
+        `"]
+        animout["`### 📄 Character with clips
+        `assets/{folder}/{asset}_anim.glb`
+
+        ---
+        The character and its clips`"]
+        animtemplate -.->|template| createanim -->|document| animfile -->|document| exportchar -->|out| animout
+    end
+
+    game["`### 📄 Game character list
+    `src/content/characters.rs`
+
+    ---
+    Where Punch, the Bevy game, loads each character's clips`"]
+
+    sheetout -.-> modelsheet
+    modelout -.->|model| createanim
+    modelout --> exportchar
+    animout --> game
+    sheetout -.->|"the sheets a shot links"| shotgen
+    sheetout -.->|"the sheets a sticker links"| stickergen
+    sheetout -.-> typ
+    graphicout -.-> typ
+    stickerout -.-> typ
+    shotout -.-> typ
+
+    classDef local stroke:#22c55e,stroke-width:2px
+    classDef cloud stroke:#3b82f6,stroke-width:2px
+    class sheetprompt,sheetcut,graphicprompt,graphiccut,shotprompt,stickerprompt,stickercut,qr,typ,modelprompt,texpass,conform,modelviews,proxyskin,createanim,exportchar local
+    class sheetgen,graphicgen,shotgen,stickergen,redraw,meshy,meshyrig,figuremask,masks,accessorymask cloud

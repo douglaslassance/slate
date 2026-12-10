@@ -3,7 +3,7 @@
 	"name": "Slate",
 	"version": "0.8.0",
 	"minAppVersion": "1.4.0",
-	"description": "Write in Fountain and draw in Mermaid, with a file explorer that hides what you do not use.",
+	"description": "Write in Fountain and draw in Mermaid or DOT, with a file explorer that hides what you do not use.",
 	"author": "Douglas Lassance",
 	"authorUrl": "",
 	"fundingUrl": "https://github.com/sponsors/douglaslassance",

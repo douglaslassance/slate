@@ -1,7 +1,7 @@
 # Slate
 
-Write in Fountain, draw in Mermaid, and keep the file explorer to what you
-actually use.
+Write in Fountain, draw in Mermaid or Graphviz DOT, and keep the file explorer
+to what you actually use.
 
 ## Fountain
 
@@ -153,7 +153,7 @@ speech open.
 pan, pinch or Cmd+scroll to zoom, and use the toolbar in the corner to step the
 zoom, go back to 100%, or fit the whole diagram. The command palette has the
 same four as _Zoom in_, _Zoom out_, _Zoom to actual size_ and _Zoom to fit_, for
-anyone who wants hotkeys. The button in the header, or _Toggle Mermaid source_,
+anyone who wants hotkeys. The button in the header, or _Toggle diagram source_,
 swaps the drawn diagram for the Mermaid it is drawn from, numbered and coloured
 in the theme's code colours.
 
@@ -176,8 +176,8 @@ a notice if another Mermaid plugin has them.
 
 ### Export
 
-_Export Mermaid diagram as PNG_, _as SVG_ and _as PDF_, also in the diagram's
-more options menu and a Mermaid file's context menu, ask where to save, named
+_Export diagram as PNG_, _as SVG_ and _as PDF_, also in the diagram's
+more options menu and a diagram file's context menu, ask where to save, named
 after the file and starting beside it, inside the vault or out. They save what
 Slate's view draws, the cards with their Markdown, fonts and colours, the
 groups and the lines, at 100% on the theme's background, not standard Mermaid
@@ -193,7 +193,7 @@ they are installed.
 
 ### As a canvas
 
-_Convert Mermaid diagram to canvas_, also in the diagram's more options menu,
+_Convert diagram to canvas_, also in the diagram's more options menu,
 writes a flowchart out as `diagram.canvas` beside `diagram.mmd` and opens it.
 Each node becomes a card, each subgraph a group, each link a line. From then
 on the canvas follows the file: save the `.mmd` and the canvas updates, unless
@@ -222,6 +222,39 @@ format of the [Advanced Canvas](https://github.com/Developer-Mike/obsidian-advan
 plugin, so with it installed lines run straight, dotted links are dashed and a
 node whose class has a `stroke-dasharray` gets a dashed border. Without it they
 are the canvas's usual curves and solid borders.
+
+### Graphviz DOT
+
+`.gv` and `.dot` files open in the same view, drawn as cards with the same
+layout, export and canvas. Each node is a card and each `cluster` subgraph a
+group, laid out by ELK rather than Graphviz, so DOT's own positions, shapes and
+colours are left aside. A node's `label` is its card's Markdown. A node without
+one builds its card from these attributes, the ones a pipeline gives its steps
+and files.
+
+```dot
+digraph pipeline {
+    subgraph cluster_sheet {
+        title="Design sheet"
+        text="A character drawn from its entry"
+        prompt [kind=local, title="Assemble prompt", tool="pipeline/assemble_prompt.py", command="pipeline/assemble_prompt.py {entry} {out}"]
+        entry [kind=file, title="Entry", path="assets/{design}.md"]
+        entry -> prompt [port=entry]
+    }
+}
+```
+
+- `kind` is `file`, `local`, `cloud` or `manual`, which gives the card its icon,
+  and a green border to `local` and a blue one to `cloud`.
+- `title` is the card's heading, and `path` or `tool` the line of code under it.
+- `text` and `command` follow under a rule, the command as a shell block, its
+  line breaks kept.
+- A cluster's `title`, or else its `label`, names its group, and its `text` sits
+  under that name.
+
+An arrow shows its `port`, or else its `label`. `style=dotted` or `dashed` draws
+it dotted, `bold` thick and `invis` not at all, and `dir` sets its heads.
+`rankdir` sets the direction. The source view shows a DOT file as plain text.
 
 ## File explorer
 

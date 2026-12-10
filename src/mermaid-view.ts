@@ -1,14 +1,16 @@
-/** Opens Mermaid files on an infinite canvas: flowcharts as Markdown cards, other diagrams through Obsidian's Mermaid. */
+/** Opens Mermaid and DOT files on an infinite canvas: flowcharts and DOT graphs as Markdown cards, other diagrams through Obsidian's Mermaid. */
 
 import { Component, FileView, type Menu, type TFile, type WorkspaceLeaf, loadMermaid, setIcon, setTooltip } from "obsidian";
 import { type Size, type View, centered, fitted, stepScale, zoomAt, zoomTo } from "./viewport.ts";
 import { type Flowchart, mermaidSafe, parseFlowchart } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
-import { highlight } from "./mermaid-highlight.ts";
+import { type Token, highlight } from "./mermaid-highlight.ts";
+import { DOT_EXTENSIONS, isDotFile, parseDot } from "./dot-graph.ts";
 import { type ExportFormat, exportWithNotice } from "./mermaid-export.ts";
 
 export const MERMAID_VIEW_TYPE = "slate-mermaid";
 export const MERMAID_EXTENSIONS = ["mmd", "mermaid"];
+export const DIAGRAM_EXTENSIONS = [...MERMAID_EXTENSIONS, ...DOT_EXTENSIONS];
 
 // A menu section of Slate's own, so the exports sit apart from the rest.
 const EXPORT_SECTION = "slate-export";
@@ -45,7 +47,7 @@ export class MermaidView extends FileView {
 	}
 
 	getDisplayText(): string {
-		return this.file?.basename ?? "Mermaid diagram";
+		return this.file?.basename ?? "Diagram";
 	}
 
 	getIcon(): string {
@@ -53,7 +55,7 @@ export class MermaidView extends FileView {
 	}
 
 	canAcceptExtension(extension: string): boolean {
-		return MERMAID_EXTENSIONS.includes(extension);
+		return DIAGRAM_EXTENSIONS.includes(extension);
 	}
 
 	async onOpen(): Promise<void> {
@@ -160,10 +162,11 @@ export class MermaidView extends FileView {
 	private async show(source: string, key: string): Promise<void> {
 		const render = ++this.latestRender;
 		try {
-			const mermaid = await loadMermaid();
+			const dot = isDotFile(this.file?.extension ?? "");
+			const mermaid = dot ? null : await loadMermaid();
 			const drawable = mermaidSafe(source);
-			await mermaid.parse(drawable);
-			const chart = flowchartOf(source);
+			await mermaid?.parse(drawable);
+			const chart = dot ? parseDot(source) : flowchartOf(source);
 			// A hidden pane measures every card as empty, so the cards wait until it shows.
 			if (chart && !this.canvas.isShown) return;
 			if (chart) {
@@ -176,7 +179,7 @@ export class MermaidView extends FileView {
 				this.canvas.showScene(scene.el, scene.size, key);
 				this.setSceneComponent(scene.component);
 			} else {
-				const { svg } = await mermaid.render(`slate-mermaid-${++renderCount}`, drawable);
+				const { svg } = await mermaid!.render(`slate-mermaid-${++renderCount}`, drawable);
 				if (render !== this.latestRender) return;
 				this.canvas.show(svg, key);
 				this.setSceneComponent(null);
@@ -196,7 +199,10 @@ export class MermaidView extends FileView {
 	/** Draws the source a line at a time, so CSS can number the lines without the numbers being copied. */
 	private renderSource(source: string): void {
 		this.sourceEl.empty();
-		for (const tokens of highlight(source)) {
+		const lines: Token[][] = isDotFile(this.file?.extension ?? "")
+			? source.split("\n").map((text) => [{ kind: "text", text }])
+			: highlight(source);
+		for (const tokens of lines) {
 			const line = this.sourceEl.createDiv({ cls: "slate-mermaid-source-line" });
 			for (const token of tokens) line.createSpan({ cls: `slate-mermaid-token is-${token.kind}`, text: token.text });
 		}

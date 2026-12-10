@@ -13,6 +13,7 @@ import { type App, Notice, type TFile, loadMermaid } from "obsidian";
 import { elementToSVG, inlineResources } from "dom-to-svg";
 import { mermaidSafe } from "./mermaid-flowchart.ts";
 import { renderCards } from "./mermaid-cards.ts";
+import { isDotFile, parseDot } from "./dot-graph.ts";
 import { errorMessage, flowchartOf, measuredSize, naturalSize } from "./mermaid-view.ts";
 
 export type ExportFormat = "png" | "svg" | "pdf";
@@ -79,10 +80,11 @@ export async function exportDiagram(
 
 /** Draws the diagram at 100% inside `host`, as the view does: cards for a flowchart, Mermaid for the rest. */
 async function draw(app: App, source: string, sourcePath: string, host: HTMLElement): Promise<{ dispose: () => void }> {
-	const mermaid = await loadMermaid();
+	const dot = isDotFile(sourcePath.slice(sourcePath.lastIndexOf(".") + 1));
+	const mermaid = dot ? null : await loadMermaid();
 	const drawable = mermaidSafe(source);
-	await mermaid.parse(drawable);
-	const chart = flowchartOf(source);
+	await mermaid?.parse(drawable);
+	const chart = dot ? parseDot(source) : flowchartOf(source);
 	if (chart) {
 		const scene = await renderCards(app, chart, sourcePath, host);
 		scene.el.querySelectorAll(".slate-mermaid-edge-hit").forEach((hit) => hit.remove());
@@ -93,7 +95,7 @@ async function draw(app: App, source: string, sourcePath: string, host: HTMLElem
 		return { dispose: () => scene.component.unload() };
 	}
 
-	const { svg: markup } = await mermaid.render(`slate-mermaid-export-${Date.now()}`, drawable);
+	const { svg: markup } = await mermaid!.render(`slate-mermaid-export-${Date.now()}`, drawable);
 	const template = document.createElement("template");
 	template.innerHTML = markup;
 	const svg = template.content.querySelector("svg");
