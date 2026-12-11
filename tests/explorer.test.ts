@@ -13,6 +13,7 @@ import {
 	hidesEmptyFolders,
 	holdsFile,
 	parseFileTypes,
+	untitledPath,
 	showAllFolders,
 } from "../src/explorer.ts";
 
@@ -117,4 +118,12 @@ test("coming off when it never went on changes nothing", () => {
 	showAllFolders(tree);
 
 	assert.equal(tree.filter, search);
+});
+
+test("a new file takes the first free untitled name in its folder", () => {
+	const taken = new Set(["Untitled.fountain", "scripts/Untitled.fountain", "scripts/Untitled 1.fountain"]);
+	const has = (path: string) => taken.has(path);
+	assert.equal(untitledPath("/", "fountain", has), "Untitled 1.fountain");
+	assert.equal(untitledPath("scripts", "fountain", has), "scripts/Untitled 2.fountain");
+	assert.equal(untitledPath("drafts", "fountain", has), "drafts/Untitled.fountain");
 });

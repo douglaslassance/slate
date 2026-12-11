@@ -1,4 +1,4 @@
-import { type Editor, MarkdownView, Notice, Plugin, TFile } from "obsidian";
+import { type Editor, MarkdownView, Notice, Plugin, TFile, TFolder } from "obsidian";
 import { DEFAULT_SETTINGS, SlateSettings, SlateSettingTab } from "./settings";
 import { fountainEditorExtension, FOUNTAIN_EXTENSION } from "./fountain-editor";
 import { formatFountain, minimalEdit } from "./fountain-format";
@@ -9,7 +9,7 @@ import { DOT_EXTENSIONS } from "./dot-graph.ts";
 import { CanvasTakenError, syncCanvas } from "./mermaid-sync.ts";
 import { exportWithNotice } from "./mermaid-export.ts";
 import { NotAFlowchartError } from "./mermaid-flowchart.ts";
-import { type Counts, explorerTrees, hideEmptyFolders, parseFileTypes, showAllFolders } from "./explorer.ts";
+import { type Counts, explorerTrees, hideEmptyFolders, parseFileTypes, showAllFolders, untitledPath } from "./explorer.ts";
 
 const log = (...args: unknown[]) => console.log("[Slate]", ...args);
 
@@ -117,6 +117,27 @@ export default class SlatePlugin extends Plugin {
 		this.hookSaveCommand();
 
 		this.addCommand({
+			id: "new-screenplay",
+			name: "New screenplay",
+			callback: () => {
+				const active = this.app.workspace.getActiveFile();
+				void this.newScreenplay(this.app.fileManager.getNewFileParent(active?.path ?? ""));
+			},
+		});
+		this.registerEvent(
+			this.app.workspace.on("file-menu", (menu, folder) => {
+				if (!(folder instanceof TFolder)) return;
+				menu.addItem((item) =>
+					item
+						.setSection("action-primary")
+						.setIcon("clapperboard")
+						.setTitle("New screenplay")
+						.onClick(() => void this.newScreenplay(folder))
+				);
+			})
+		);
+
+		this.addCommand({
 			id: "format-fountain",
 			name: "Format Fountain",
 			checkCallback: (checking) => {
@@ -129,6 +150,13 @@ export default class SlatePlugin extends Plugin {
 				return true;
 			},
 		});
+	}
+
+	/** Makes an empty script in `folder` and opens it with its name selected, as a new note does. */
+	private async newScreenplay(folder: TFolder): Promise<void> {
+		const path = untitledPath(folder.path, FOUNTAIN_EXTENSION, (taken) => !!this.app.vault.getAbstractFileByPath(taken));
+		const file = await this.app.vault.create(path, "");
+		await this.app.workspace.getLeaf(false).openFile(file, { state: { mode: "source" }, eState: { rename: "all" } });
 	}
 
 	/** Open .mmd, .mermaid, .gv and .dot files as their diagram, on a canvas that pans and zooms. */

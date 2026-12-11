@@ -32,6 +32,10 @@ Reusing the markdown editor rather than registering a separate view means undo,
 search, and every other editor plugin keep working, and the script stays a
 first-class vault file that wikilinks and the graph can see.
 
+_New screenplay_, in the command palette or a folder's right-click menu, makes
+an empty `Untitled.fountain` where Obsidian puts new notes, or in that folder,
+and opens it with its name selected to type over.
+
 Slate parses Fountain itself (`src/fountain.ts`, following the frozen
 [Fountain 1.1 spec](https://fountain.io/syntax/)) rather than depending on a
 Fountain plugin, because an Obsidian plugin cannot import another plugin's

@@ -110,3 +110,12 @@ export function explorerTrees(app: App): ExplorerTree[] {
 		.map((leaf) => (leaf.view as unknown as { tree?: ExplorerTree }).tree)
 		.filter((tree): tree is ExplorerTree => typeof tree?.setSearchFilter === "function");
 }
+
+/** The first free `Untitled`, `Untitled 1` and on in `folder`, as Obsidian names a new note. */
+export function untitledPath(folder: string, extension: string, taken: (path: string) => boolean): string {
+	const base = folder === "/" || folder === "" ? "" : `${folder}/`;
+	for (let n = 0; ; n++) {
+		const path = `${base}Untitled${n ? ` ${n}` : ""}.${extension}`;
+		if (!taken(path)) return path;
+	}
+}
