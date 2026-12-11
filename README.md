@@ -195,16 +195,7 @@ Chromium on a page of its size, with the fonts embedded. The SVG names its
 fonts rather than embedding them, so it shows in the vault's fonts only where
 they are installed.
 
-### As a canvas
-
-_Convert diagram to canvas_, also in the diagram's more options menu,
-writes a flowchart out as `diagram.canvas` beside `diagram.mmd` and opens it.
-Each node becomes a card, each subgraph a group, each link a line. From then
-on the canvas follows the file: save the `.mmd` and the canvas updates, unless
-you turn _Keep canvases in sync_ off. Where
-you moved and sized cards stays yours, and cards or lines you add by hand are
-kept. The text, colours and line styles come from the file. Delete the canvas
-and open it again for a fresh layout.
+### Markdown labels
 
 A node's label is Markdown when written as a Mermaid Markdown string, so a card
 can carry headings, lists and code:
@@ -221,16 +212,10 @@ draw, a heading as a bold line and code without its backticks, and draws the
 cards from the full Markdown. A plain label turns into a card whose first line
 is the title.
 
-The canvas has no straight or dashed lines of its own. Slate writes them in the
-format of the [Advanced Canvas](https://github.com/Developer-Mike/obsidian-advanced-canvas)
-plugin, so with it installed lines run straight, dotted links are dashed and a
-node whose class has a `stroke-dasharray` gets a dashed border. Without it they
-are the canvas's usual curves and solid borders.
-
 ### Graphviz DOT
 
 `.gv` and `.dot` files open in the same view, drawn as cards with the same
-layout, export and canvas. Each node is a card and each `cluster` subgraph a
+layout and export. Each node is a card and each `cluster` subgraph a
 group, laid out by ELK rather than Graphviz, so DOT's own positions and shapes
 are left aside. Slate reads only what Graphviz itself does. A node's `label`, or
 else its id, is its card's text, as plain text with `\n` breaking its lines, and
@@ -251,8 +236,7 @@ editor. Each card lists its ports along the side lines enter by and the side the
 leave by, the top and bottom running down or the left and right running across,
 and each port is a socket on the card's border that its lines plug into, with no
 arrowheads since the sides show the way. Lines that name no port share a socket
-of the card's own, hollow on a card that also has named ones. A converted canvas
-has no sockets, so its lines keep the port's name as their label.
+of the card's own, hollow on a card that also has named ones.
 
 ## File explorer
 

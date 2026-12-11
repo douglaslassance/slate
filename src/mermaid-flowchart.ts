@@ -96,7 +96,7 @@ export function parseFlowchart(source: string): Flowchart {
 	for (const statement of statements(source)) {
 		if (!sawHeader) {
 			const header = statement.match(/^(flowchart|graph)(?:\s+(TB|TD|BT|LR|RL))?\b/i);
-			if (!header) throw new NotAFlowchartError("Only flowcharts (graph or flowchart) can become canvases.");
+			if (!header) throw new NotAFlowchartError("Only flowcharts (graph or flowchart) are drawn as cards.");
 			const dir = (header[2] ?? "TB").toUpperCase();
 			chart.direction = (dir === "TD" ? "TB" : dir) as Direction;
 			sawHeader = true;

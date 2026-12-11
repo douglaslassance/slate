@@ -6,7 +6,6 @@ export interface SlateSettings {
 	hideEmptyFolders: boolean;
 	ignoredFileTypes: string;
 
-	syncMermaidCanvas: boolean;
 	mermaidPngScale: number;
 	diagramDirection: DiagramDirection;
 
@@ -17,7 +16,6 @@ export const DEFAULT_SETTINGS: SlateSettings = {
 	hideEmptyFolders: false,
 	ignoredFileTypes: "",
 
-	syncMermaidCanvas: true,
 	mermaidPngScale: 1,
 	diagramDirection: "file",
 
@@ -87,20 +85,6 @@ export class SlateSettingTab extends PluginSettingTab {
 						this.plugin.settings.diagramDirection = value as DiagramDirection;
 						await this.plugin.saveSettings();
 						this.plugin.redrawDiagrams();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName("Keep canvases in sync")
-			.setDesc(
-				"Redraw the canvas beside a diagram file whenever the file changes, keeping cards where you moved them."
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.syncMermaidCanvas)
-					.onChange(async (value) => {
-						this.plugin.settings.syncMermaidCanvas = value;
-						await this.plugin.saveSettings();
 					})
 			);
 

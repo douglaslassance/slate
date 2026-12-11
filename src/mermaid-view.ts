@@ -36,7 +36,6 @@ export class MermaidView extends FileView {
 
 	constructor(
 		leaf: WorkspaceLeaf,
-		private convertToCanvas: (file: TFile) => void,
 		private exportScale: () => number,
 		private direction: () => DiagramDirection
 	) {
@@ -131,15 +130,6 @@ export class MermaidView extends FileView {
 		super.onPaneMenu(menu, source);
 		// A separator only falls between sections, so the exports take the slot Obsidian keeps for plugins.
 		(menu as Menu & { addSections?: (sections: string[]) => void }).addSections?.([EXPORT_SECTION]);
-		menu.addItem((item) =>
-			item
-				.setSection("action")
-				.setIcon("layout-dashboard")
-				.setTitle("Convert to canvas")
-				.onClick(() => {
-					if (this.file) this.convertToCanvas(this.file);
-				})
-		);
 		for (const format of ["png", "svg", "pdf"] as const) {
 			menu.addItem((item) =>
 				item
