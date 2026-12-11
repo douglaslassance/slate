@@ -129,11 +129,11 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 		const drawn = layout.edges.filter((routed) => routed.edge.line !== "invisible");
 		const hops = crossings(drawn.map((routed) => routed.points));
 		// A socket shows which way a line runs, so a line plugged into one needs no arrowhead.
-		const lines = drawn.map((routed, i) => drawLine(svg, routed, hops[i], !sockets));
+		drawn.forEach((routed, i) => drawLine(svg, routed, hops[i], !sockets));
 		el.insertBefore(svg, cards.values().next().value ?? null);
 
 		for (const [id, box] of layout.nodes) place(cards.get(id)!, box);
-		const drawnSockets = sockets && ports ? drawSockets(el, layout.size, sockets, ports.byNode, layout.nodes) : new Map();
+		if (sockets && ports) drawSockets(el, layout.size, sockets, ports.byNode, layout.nodes);
 		const labels = new Map<RoutedEdge, HTMLElement>();
 		for (const routed of layout.edges) {
 			if (!routed.label || !routed.edge.label) continue;
@@ -141,11 +141,6 @@ export async function renderCards(app: App, chart: Flowchart, sourcePath: string
 			place(label, routed.label);
 			labels.set(routed, label);
 		}
-		const ends = drawn.map((routed) => {
-			const end = sockets?.ends[chart.edges.indexOf(routed.edge)];
-			return end ? [drawnSockets.get(end.from), drawnSockets.get(end.to)].filter((s): s is SVGCircleElement => !!s) : [];
-		});
-		highlightOnHover(svg, lines, drawn.map((routed) => labels.get(routed) ?? null), ends);
 
 		el.style.width = `${layout.size.width}px`;
 		el.style.height = `${layout.size.height}px`;
@@ -249,9 +244,8 @@ function drawSockets(
 	sockets: Sockets,
 	ports: Map<string, Port[]>,
 	boxes: Map<string, { x: number; y: number }>
-): Map<Socket, SVGCircleElement> {
+): void {
 	const layer = svgElement("svg", "slate-mermaid-sockets", { width: String(size.width), height: String(size.height) });
-	const drawn = new Map<Socket, SVGCircleElement>();
 	for (const [id, list] of sockets.byNode) {
 		const box = boxes.get(id);
 		const placed = ports.get(id);
@@ -264,11 +258,9 @@ function drawSockets(
 			});
 			circle.classList.toggle("is-implicit", socket.implicit);
 			layer.appendChild(circle);
-			drawn.set(socket, circle);
 		});
 	}
 	scene.appendChild(layer);
-	return drawn;
 }
 
 /**
@@ -298,17 +290,15 @@ function edgeLayer(size: Size): SVGSVGElement {
 	return svgElement("svg", "slate-mermaid-edges", { width: String(size.width), height: String(size.height) });
 }
 
-/** A line with its arrowheads, and a wider stroke along it that catches the pointer. */
-function drawLine(svg: SVGSVGElement, routed: RoutedEdge, hops: Crossing[], heads: boolean): SVGGElement {
+/** A line with its arrowheads. */
+function drawLine(svg: SVGSVGElement, routed: RoutedEdge, hops: Crossing[], heads: boolean): void {
 	const { edge, points } = routed;
 	const line = svgElement("g", `slate-mermaid-edge is-${edge.line}`);
 	const d = roundedPath(points, CORNER_RADIUS, { at: hops, radius: HOP_RADIUS });
 	line.appendChild(svgElement("path", "slate-mermaid-edge-line", { d }));
 	if (heads && edge.arrowEnd) line.appendChild(arrowHead(points[points.length - 1], points[points.length - 2]));
 	if (heads && edge.arrowStart) line.appendChild(arrowHead(points[0], points[1]));
-	line.appendChild(svgElement("path", "slate-mermaid-edge-hit", { d }));
 	svg.appendChild(line);
-	return line;
 }
 
 /** An arrowhead whose tip sits on `tip`, pointing away from `from`. */
@@ -319,31 +309,6 @@ function arrowHead(tip: Point, from: Point): SVGPathElement {
 	const [nx, ny] = [-uy * ARROW_HALF_WIDTH, ux * ARROW_HALF_WIDTH];
 	const d = `M${bx + nx},${by + ny} L${tip.x},${tip.y} L${bx - nx},${by - ny} z`;
 	return svgElement("path", "slate-mermaid-arrow", { d });
-}
-
-/** Lights up the line or label under the pointer, and its sockets, the line drawn again above the others to follow it. */
-function highlightOnHover(svg: SVGSVGElement, lines: SVGGElement[], labels: (HTMLElement | null)[], sockets: Element[][]): void {
-	const top = svgElement("g", "slate-mermaid-edge-top");
-	svg.appendChild(top);
-	const light = (i: number, on: boolean) => {
-		lines[i].classList.toggle("is-highlighted", on);
-		labels[i]?.toggleClass("is-highlighted", on);
-		for (const socket of sockets[i]) socket.classList.toggle("is-highlighted", on);
-		top.replaceChildren();
-		if (!on) return;
-		const copy = lines[i].cloneNode(true) as SVGGElement;
-		copy.querySelector(".slate-mermaid-edge-hit")?.remove();
-		const halo = copy.querySelector(".slate-mermaid-edge-line")!.cloneNode() as SVGPathElement;
-		halo.setAttribute("class", "slate-mermaid-edge-halo");
-		copy.prepend(halo);
-		top.appendChild(copy);
-	};
-	lines.forEach((line, i) => {
-		for (const target of [line.querySelector(".slate-mermaid-edge-hit"), labels[i]]) {
-			target?.addEventListener("pointerenter", () => light(i, true));
-			target?.addEventListener("pointerleave", () => light(i, false));
-		}
-	});
 }
 
 function svgElement<K extends keyof SVGElementTagNameMap>(tag: K, cls: string, attributes: Record<string, string> = {}): SVGElementTagNameMap[K] {

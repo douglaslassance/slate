@@ -47,10 +47,9 @@ when it changes.
 
 Flowcharts and DOT graphs are drawn as cards, each label rendered as Markdown,
 with subgraphs as titled groups and right-angled lines laid out by
-[ELK](https://eclipse.dev/elk/). Crossing lines hop over each other, and hovering
-a line lights it up end to end. Every other diagram is drawn by Obsidian's own
-Mermaid. _Diagram direction_ in the settings can lay every diagram out top to
-bottom or left to right.
+[ELK](https://eclipse.dev/elk/). Crossing lines hop over each other. Every other
+diagram is drawn by Obsidian's own Mermaid. _Diagram direction_ in the settings
+can lay every diagram out top to bottom or left to right.
 
 A Mermaid label written as a Markdown string can hold headings, lists and code.
 
