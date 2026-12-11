@@ -1,6 +1,6 @@
 {
 	"name": "slate",
-	"version": "0.11.0",
+	"version": "0.12.0",
 	"description": "Obsidian plugin for Fountain screenwriting and Mermaid and DOT diagrams.",
 	"main": "main.js",
 	"scripts": {
