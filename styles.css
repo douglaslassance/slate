@@ -681,7 +681,7 @@
 }
 
 .slate-mermaid-socket {
-	fill: var(--slate-socket-color, var(--text-faint));
+	fill: var(--text-faint);
 	stroke: var(--background-primary);
 	stroke-width: 1.5;
 }
@@ -689,7 +689,7 @@
 /* A step's own socket, for what it finds by itself rather than what it is given, is hollow. */
 .slate-mermaid-socket.is-implicit {
 	fill: var(--background-primary);
-	stroke: var(--slate-socket-color, var(--text-faint));
+	stroke: var(--text-faint);
 }
 
 .slate-mermaid-socket.is-highlighted {

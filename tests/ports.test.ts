@@ -10,12 +10,6 @@ import { type Socket, socketsOf } from "../src/ports.ts";
 import { FLOW_SIDES, type Port, layoutChart } from "../src/mermaid-layout.ts";
 
 const PIPELINE = `digraph {
-	entry [kind=file, path="assets/{design}.md"]
-	call [kind=file, path="generated/{design}_call.json"]
-	sheet [kind=file, path="img/{design}.png"]
-	record [kind=file, path="img/{design}.json"]
-	folder [kind=file, path="fonts"]
-	generate [kind=cloud, command="generate.py {call} {image} {record}"]
 	entry -> generate
 	call -> generate:call
 	generate:image -> sheet
@@ -40,58 +34,6 @@ test("a card's own socket comes first, then its named ones as the file wires the
 		sockets.byNode.get("entry")!.map((s) => s.flow),
 		["out"]
 	);
-});
-
-test("a socket takes the type of what plugs into it, and a card's own socket its card's", () => {
-	const sockets = socketsOf(parseDot(PIPELINE))!;
-	const types = Object.fromEntries(sockets.byNode.get("generate")!.map((s) => [s.name || "own", s.type ?? null]));
-	assert.deepEqual(types, { own: null, call: "json", image: "png", record: "json" });
-	assert.equal(sockets.byNode.get("entry")![0].type, "md");
-	assert.equal(sockets.byNode.get("folder")![0].type, undefined);
-});
-
-test("an untyped card's own socket takes what plugs into it when that agrees", () => {
-	const sockets = socketsOf(
-		parseDot(`digraph {
-			pages [path="booklet.typ"]
-			pdf [path="booklet.pdf"]
-			build -> pdf
-			pages -> build
-			other -> build:x
-		}`)
-	)!;
-	assert.deepEqual(
-		sockets.byNode.get("build")!.map((s) => [s.flow, s.name, s.type]),
-		[
-			["in", "", "typ"],
-			["in", "x", undefined],
-			["out", "", "pdf"],
-		]
-	);
-});
-
-test("a step's own socket is implicit, a file's is not", () => {
-	const sockets = socketsOf(parseDot(PIPELINE))!;
-	assert.equal(sockets.byNode.get("generate")![0].implicit, true);
-	assert.equal(sockets.byNode.get("entry")![0].implicit, false);
-});
-
-test("a socket whose plugs disagree on their type has none", () => {
-	const sockets = socketsOf(
-		parseDot(`digraph {
-			a [path="a.png"]
-			b [path="b.md"]
-			a -> step:in
-			b -> step:in
-		}`)
-	)!;
-	assert.equal(sockets.byNode.get("step")![0].type, undefined);
-});
-
-test("each type takes the next colour as it first appears", () => {
-	const sockets = socketsOf(parseDot(PIPELINE))!;
-	assert.deepEqual([...sockets.colors.keys()], ["md", "json", "png"]);
-	assert.deepEqual([...sockets.colors.values()], ["var(--color-blue)", "var(--color-green)", "var(--color-orange)"]);
 });
 
 test("every line plugs into the sockets of its ends, and an invisible one into none", () => {

@@ -227,30 +227,12 @@ are the canvas's usual curves and solid borders.
 
 `.gv` and `.dot` files open in the same view, drawn as cards with the same
 layout, export and canvas. Each node is a card and each `cluster` subgraph a
-group, laid out by ELK rather than Graphviz, so DOT's own positions, shapes and
-colours are left aside. A node's `label` is its card's Markdown. A node without
-one builds its card from these attributes, the ones a pipeline gives its steps
-and files.
-
-```dot
-digraph pipeline {
-    subgraph cluster_sheet {
-        title="Design sheet"
-        text="A character drawn from its entry"
-        prompt [kind=local, title="Assemble prompt", tool="pipeline/assemble_prompt.py", command="pipeline/assemble_prompt.py {entry} {out}"]
-        entry [kind=file, title="Entry", path="assets/{design}.md"]
-        entry -> prompt:entry
-    }
-}
-```
-
-- `kind` is `file`, `local`, `cloud` or `manual`, which gives the card its icon,
-  and a green border to `local` and a blue one to `cloud`.
-- `title` is the card's heading, and `path` or `tool` the line of code under it.
-- `text` and `command` follow under a rule, the command as a shell block, its
-  line breaks kept.
-- A cluster's `title`, or else its `label`, names its group, and its `text` sits
-  under that name.
+group, laid out by ELK rather than Graphviz, so DOT's own positions and shapes
+are left aside. Slate reads only what Graphviz itself does. A node's `label`, or
+else its id, is its card's text, as plain text with `\n` breaking its lines, and
+`color`, `fillcolor` and `style=dashed` set its border, fill and dashes. A
+cluster's `label` names its group. Attributes Graphviz has no use for are
+ignored.
 
 An arrow shows its `label`. `style=dotted` or `dashed` draws it dotted, `bold`
 thick and `invis` not at all, and `dir` sets its heads. `rankdir` sets the
@@ -265,15 +247,8 @@ editor. Each card lists its ports along the side lines enter by and the side the
 leave by, the top and bottom running down or the left and right running across,
 and each port is a socket on the card's border that its lines plug into, with no
 arrowheads since the sides show the way. Lines that name no port share a socket
-of the card's own, hollow on a card that also has named ones, for what it reads
-without being given.
-
-A socket's colour is its type. A card's type is its `type` attribute, or else
-the extension of its `path`, so `.png`, `.json` and `.md` files each get a colour
-of the theme's palette, in the order they first appear. A port takes the type of
-the cards plugged into it when they agree, and stays grey when they don't. A
-converted canvas has no sockets, so its lines keep the port's name as their
-label.
+of the card's own, hollow on a card that also has named ones. A converted canvas
+has no sockets, so its lines keep the port's name as their label.
 
 ## File explorer
 

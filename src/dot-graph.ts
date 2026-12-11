@@ -1,25 +1,15 @@
 /**
  * Graphviz DOT reader, for drawing a .gv file with the same cards and layout as a Mermaid flowchart.
  *
- * A node with a `label` shows it as Markdown. One without builds its card from `kind`, `title`, `path` or `tool`,
- * `text` and `command`, the attributes a pipeline diagram gives each step and file. A subgraph becomes a group
- * titled by its `title`, or its `label`, with its `text` under it. An arrow's end may name a port, `a -> b:in`,
- * which the card draws as a socket, and a node's `type`, or else its `path`'s extension, colours the sockets it
- * plugs into.
+ * It reads only what Graphviz itself does. A node shows its `label`, or else its id, as plain text, and a cluster
+ * becomes a group titled by its `label`. An arrow's end may name a port, `a -> b:in`, which the card draws as a
+ * socket.
  */
 
 import { parse } from "ts-graphviz/ast";
 import type { Direction, FlowEdge, FlowNode, Flowchart } from "./mermaid-flowchart.ts";
 
 export const DOT_EXTENSIONS = ["gv", "dot"];
-
-// The icon and border a card takes from its kind.
-const KINDS: Record<string, { icon: string; stroke?: string }> = {
-	file: { icon: "📄" },
-	local: { icon: "💻", stroke: "#22c55e" },
-	cloud: { icon: "☁️", stroke: "#3b82f6" },
-	manual: { icon: "✋" },
-};
 
 const DIRECTIONS: Record<string, Direction> = { TB: "TB", BT: "BT", LR: "LR", RL: "RL" };
 
@@ -59,7 +49,6 @@ export function parseDot(source: string): Flowchart {
 		edges: [],
 		classDefs: new Map(),
 	};
-	for (const [kind, { stroke }] of Object.entries(KINDS)) if (stroke) chart.classDefs.set(kind, { stroke });
 	const directed = (graph as unknown as { directed: boolean }).directed;
 	let anonymous = 0;
 
@@ -109,8 +98,8 @@ export function parseDot(source: string): Flowchart {
 					chart.subgraphs.set(id, { id, title: id, text: `### ${id}`, parent });
 					chart.nodes.delete(id);
 					const group = walk(statement, [...stack, id], { node, edge });
-					const title = (group.title ?? group.label ?? id).replace(/\s+/g, " ").trim();
-					const text = [`### ${title}`, group.text].filter(Boolean).join("\n");
+					const title = lines(group.label ?? id).replace(/\s+/g, " ").trim();
+					const text = `### ${title}`;
 					chart.subgraphs.set(id, { id, title, text, parent });
 					break;
 				}
@@ -146,41 +135,17 @@ function port(value: string | undefined): string | undefined {
 	return name && !COMPASS.has(name) ? name : undefined;
 }
 
-/** The card's Markdown, its label as given or else built from a pipeline node's attributes. */
+/** The node's look, from the attributes Graphviz draws it with. */
 function card(node: FlowNode, a: Attributes): void {
-	const type = a.type ?? extension(a.path);
-	if (type) node.type = type;
 	if (a.color) node.style.stroke = a.color;
 	if (a.fillcolor) node.style.fill = a.fillcolor;
 	if (a.style?.includes("dashed")) node.style["stroke-dasharray"] = "4";
-	if (a.label !== undefined) {
-		node.label = a.label;
-		node.markdown = true;
-		return;
-	}
-	if (a.title === undefined && a.kind === undefined) return;
-	const kind = KINDS[a.kind ?? ""];
-	if (kind && a.kind && !node.classes.includes(a.kind)) node.classes.push(a.kind);
-	const lines = [`### ${[kind?.icon, a.title ?? node.id].filter(Boolean).join(" ")}`];
-	const pill = a.path ?? a.tool;
-	if (pill) lines.push(`\`${pill}\``);
-	if (a.text || a.command) lines.push("", "---");
-	if (a.text) lines.push(a.text);
-	if (a.command) lines.push("```bash", ...dedent(a.command), "```");
-	node.label = lines.join("\n");
-	node.markdown = true;
+	if (a.label !== undefined) node.label = lines(a.label);
 }
 
-/** The extension of a path's last part, lowercased, or nothing for a folder. */
-function extension(path: string | undefined): string | undefined {
-	const name = path?.split("/").pop() ?? "";
-	const dot = name.lastIndexOf(".");
-	return dot > 0 ? name.slice(dot + 1).toLowerCase() : undefined;
-}
-
-/** A multi-line value's lines, each without the indent the file gave it. */
-function dedent(value: string): string[] {
-	return value.split("\n").map((line) => line.trim());
+/** A label with Graphviz's line breaks, `\\n`, `\\l` and `\\r`, as new lines, none left trailing. */
+function lines(label: string): string {
+	return label.replace(/\\[nlr]/g, "\n").replace(/\n+$/, "");
 }
 
 function link(from: End, to: End, a: Attributes, directed: boolean): FlowEdge {

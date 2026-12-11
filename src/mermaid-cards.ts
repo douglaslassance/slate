@@ -263,8 +263,6 @@ function drawSockets(
 				r: String(SOCKET_RADIUS),
 			});
 			circle.classList.toggle("is-implicit", socket.implicit);
-			const color = socket.type && sockets.colors.get(socket.type);
-			if (color) circle.style.setProperty("--slate-socket-color", color);
 			layer.appendChild(circle);
 			drawn.set(socket, circle);
 		});

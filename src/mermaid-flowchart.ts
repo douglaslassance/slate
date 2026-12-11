@@ -24,8 +24,6 @@ export interface FlowNode {
 	markdown: boolean;
 	classes: string[];
 	style: Record<string, string>;
-	/** What the node holds, like a file's extension, which colours the sockets it plugs into. */
-	type?: string;
 }
 
 export interface FlowSubgraph {
